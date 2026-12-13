@@ -1,4 +1,5 @@
-import { ENEMIES, distance, cellKey } from './content.js';
+import { distance, cellKey } from './content.js';
+import { drawHunter, drawTrap, drawBoss, drawVault, wallOcclusion } from './v3-render.js';
 
 function polygon(ctx, points, fill, stroke = null) {
   ctx.beginPath();
@@ -87,7 +88,7 @@ export class IsometricLanternRenderer {
       c.ellipse(this.width / 2, this.height * 0.58, 100 + i * 53, 45 + i * 21, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    for (let i = 0; i < 55; i++) {
+    for (let i = 0; i < 95; i++) {
       const x = 220 + (i * 137.73 % Math.max(1, this.width - 455));
       const y = 140 + ((i * 67.31 - time * (2 + i % 3)) % Math.max(1, this.height - 280) + this.height - 280) % (this.height - 280);
       c.globalAlpha = 0.12 + (i % 5) * 0.035;
@@ -178,38 +179,7 @@ export class IsometricLanternRenderer {
     polygon(c, [[px, py - 9], [px, py + 6], [px - 7, py]], '#6c9b94');
   }
 
-  drawEnemy(enemy, time) {
-    const c = this.ctx;
-    const type = ENEMIES[enemy.type];
-    const [x, y] = this.point(enemy.x + 0.5, enemy.y + 0.5, 4);
-    c.save();c.translate(x, y);c.scale(1.18, 1.18);c.translate(-x, -y);
-    const bob = Math.sin(time * 3 + enemy.x) * 2;
-    this.glow(x, y - 7, enemy.alert ? 29 : 19, enemy.stunned ? '#8ceaff77' : '#ff6e4d66');
-    c.strokeStyle = enemy.alert ? '#ffad7c' : type.color;
-    c.lineWidth = enemy.alert ? 2 : 1;
-    c.beginPath();c.ellipse(x, y + 2, 12, 6, 0, 0, Math.PI * 2);c.stroke();
-    c.fillStyle = '#08131488';c.beginPath();c.ellipse(x, y + 4, 8, 4, 0, 0, Math.PI * 2);c.fill();
-    c.fillStyle = enemy.stunned ? '#b6d8d4' : enemy.alert ? '#f886a4' : type.color;
-    const fill = c.fillStyle;
-    if (type.shape === 'wraith') polygon(c, [[x - 6, y + 3 + bob], [x - 5, y - 9 + bob], [x, y - 15 + bob], [x + 6, y - 8 + bob], [x + 7, y + 4 + bob], [x + 2, y + 1 + bob], [x, y + 5 + bob]], fill);
-    else if (type.shape === 'moth') {
-      polygon(c, [[x, y - 5], [x - 11, y - 11 - bob], [x - 7, y + 1], [x, y - 2], [x + 7, y + 1], [x + 11, y - 11 + bob]], fill);
-    } else if (type.shape === 'eye' || type.shape === 'crystal') polygon(c, [[x, y - 17 - bob], [x + 8, y - 6], [x, y + 2], [x - 8, y - 6]], fill);
-    else if (type.shape === 'sentry') {
-      polygon(c, [[x - 6, y + 3], [x - 6, y - 10], [x, y - 15], [x + 6, y - 10], [x + 6, y + 3]], fill);
-      c.fillStyle = '#253a38';c.fillRect(x - 4, y - 8, 8, 3);
-    } else {
-      c.beginPath();c.ellipse(x, y - 3, type.shape === 'hound' ? 10 : 8, 5, 0, 0, Math.PI * 2);c.fill();
-      c.strokeStyle = fill;c.lineWidth = 1.5;
-      for (let i = -1; i <= 1; i++) { c.beginPath();c.moveTo(x + i * 5, y - 2);c.lineTo(x + i * 6 - 2, y + 6);c.stroke(); }
-    }
-    c.fillStyle = '#fff5c4';c.fillRect(x - 3, y - 8 + (type.shape === 'wraith' ? bob : 0), 2, 2);c.fillRect(x + 2, y - 8 + (type.shape === 'wraith' ? bob : 0), 2, 2);
-    if (enemy.stunned) { c.strokeStyle = '#c9e9e2';c.beginPath();c.ellipse(x, y - 20, 8, 3, 0, 0, Math.PI * 2);c.stroke(); }
-    else if (enemy.alert) {
-      c.font = 'bold 14px Arial';c.textAlign = 'center';c.fillStyle = '#fff2bd';c.fillText('!', x, y - 24);
-    }
-    c.restore();
-  }
+  drawEnemy(enemy,time) { drawHunter.call(this,enemy,time); }
 
   drawGate(f, time) {
     const c = this.ctx;
@@ -264,6 +234,13 @@ export class IsometricLanternRenderer {
       c.fillStyle = '#fff0bd';c.fillRect(x + 8, y - 12, 5, 7);
       c.font = 'bold 10px Arial';c.fillStyle = '#fff5d7';c.textAlign = 'center';c.fillText('YOU', x, y - 36);
       if (game.pulseVisual) {
+        this.glow(x,y-8,95,'#ffec9a66',game.pulseVisual);
+        c.save();c.strokeStyle='#fff0a5';c.globalAlpha=game.pulseVisual;c.lineWidth=3;
+        const radius=45+(1-game.pulseVisual)*100;
+        c.beginPath();c.ellipse(x,y,radius,radius*.53,0,0,Math.PI*2);c.stroke();
+        c.strokeStyle='#a8ecff';c.lineWidth=1.5;c.beginPath();c.ellipse(x,y,radius+12,(radius+12)*.53,0,0,Math.PI*2);c.stroke();
+        for(let i=0;i<12;i++){const a=i*Math.PI/6;c.fillStyle='#fff7d8';c.fillRect(x+Math.cos(a)*radius-2,y+Math.sin(a)*radius*.53-2,4,4);}
+        c.restore();
         c.strokeStyle = '#e5d492';c.globalAlpha = game.pulseVisual * 0.7;c.lineWidth = 2;c.beginPath();c.ellipse(x, y, (1 - game.pulseVisual) * this.tw * 10, (1 - game.pulseVisual) * this.th * 10, 0, 0, Math.PI * 2);c.stroke();
       }
     }
@@ -298,10 +275,11 @@ export class IsometricLanternRenderer {
         if (f.visited.has(key)) this.diamond(x + 0.33, y + 0.33, 0.5, f.biome.accent + '70');
         if (f.grid[y][x]) this.drawWall(f, x, y, brightness, time);
         else {
+          if(seen && d<game.effects.light+5) { const shade=wallOcclusion.call(this,f,game.player,x,y);if(shade)this.diamond(x,y,.2,`rgba(3,12,26,${shade*.42})`); }
           if (light > 0.1) this.diamond(x, y, 0.5, '#c6aa48' + Math.floor(light * 27).toString(16).padStart(2, '0'));
           if (pathKeys.has(key)) this.diamond(x + 0.36, y + 0.36, 1, '#e6d7a3');
           const trap = f.traps.find(t => t.x === x && t.y === y);
-          if (trap) this.diamond(x + 0.1, y + 0.1, 1, trap.kind === 'water' ? '#82aab066' : trap.kind === 'ice' ? '#b9dee766' : (game.elapsed + trap.phase) % 4 < 1.4 ? '#d4a481aa' : '#ab857333', '#b7ac8322');
+          if (trap) drawTrap.call(this,trap,game.elapsed,time);
           c.globalAlpha = seen ? 1 : 0.5;
           const lamp = f.lanterns.find(t => t.x === x && t.y === y);
           if (lamp) this.drawLantern(x, y, time);
@@ -329,8 +307,9 @@ export class IsometricLanternRenderer {
     // Floor-bound motes and emissive silhouettes stay readable above tall walls.
     this.drawAtmosphere(f, time);
     for (const enemy of f.enemies) if (f.seen.has(cellKey(enemy.x, enemy.y))) this.drawEnemy(enemy, time);
+    if(f.boss) drawBoss.call(this,f,time);
     this.drawPlayer(game, time);
-    if (distance(f.lever, game.player) < 7) {
+    if (distance(f.lever, game.player) < 7 && f.enemies.filter(e=>e.alert&&!e.stunned).length<2) {
       const label = (p, text, lift = 30) => {
         const [x, y] = this.point(p.x + 0.5, p.y + 0.5);
         c.font = 'bold 10px Arial';c.textAlign = 'center';
@@ -349,13 +328,7 @@ export class IsometricLanternRenderer {
     if (this.pointer && this.canHighlight(game, this.pointer)) {
       this.diamond(this.pointer.x, this.pointer.y, 2, '#e3d2a52a', '#e3d2a5');
     }
-    if (f.index === 39) {
-      const [bx, by] = this.point(f.exit.x + 0.5, f.exit.y + 0.5, 50);
-      this.glow(bx, by, 100, '#d3a7ff66');
-      polygon(c, [[bx, by - 25], [bx + 23, by], [bx, by + 30], [bx - 23, by]], '#151d21', '#d6be78');
-      c.strokeStyle = '#d6be78';c.beginPath();c.ellipse(bx, by, 13, 6, 0, 0, Math.PI * 2);c.stroke();
-      c.fillStyle = '#ffe4ad';c.font = 'bold 12px Arial';c.textAlign = 'center';c.fillText('THE LANTERN EATER', bx, by - 36);
-    }
+    if(f.vault) drawVault.call(this,f,time);
     c.restore();
   }
 
@@ -406,6 +379,8 @@ export function drawExploredMap(canvas, game, full = false) {
   for (const enemy of f.enemies) if (f.seen.has(cellKey(enemy.x, enemy.y))) dot(enemy, '#db9296');
   if (f.seen.has(cellKey(f.lever.x, f.lever.y))) dot(f.lever, f.switchOn ? '#b0d6a5' : '#c2a876');
   for (const seal of f.seals) dot(seal, seal.active ? '#d7ca90' : '#9b6d97');
+  if(f.vault.open) { for(const p of f.vault.tiles) {c.fillStyle='#f8d178';c.fillRect(pad+p.x*cell,pad+p.y*cell,cell,cell);} if(full){ c.fillStyle='#ffe5a2';c.font='bold 10px Arial';c.textAlign='left';c.fillText('HIDDEN VAULT',pad+4*cell,pad+2*cell); } }
+  if(f.boss) dot(f.boss,'#d8a7ff','exit');
   dot(f.exit, '#eacb83', 'exit');
   dot(game.player, '#f5f2d7');
   c.strokeStyle = '#dccb8b';c.lineWidth = 1;

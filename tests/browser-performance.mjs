@@ -1,0 +1,33 @@
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const base = process.env.LANTERN_BASE_URL || 'http://127.0.0.1:8080';
+const browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE, headless: true, args: ['--no-proxy-server'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [], externalRequests = [];
+page.on('pageerror', e => errors.push(e.message));
+page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('request', r => { if (!r.url().startsWith(base + '/') && !r.url().startsWith('data:')) externalRequests.push(r.url()); });
+await page.goto(base);
+await page.click('#chapter-picker button:nth-child(8)');
+await page.click('#begin-button');
+await page.waitForTimeout(700);
+const frames = await page.evaluate(() => new Promise(resolve => {
+  const samples = []; let previous;
+  const sample = now => { if (previous !== undefined) samples.push(now - previous); previous = now; if (samples.length < 180) requestAnimationFrame(sample); else resolve(samples); };
+  requestAnimationFrame(sample);
+}));
+const rails = await page.locator('.left-rail,.right-rail').evaluateAll(elements => elements.map(e => ({ height: e.clientHeight, scrollHeight: e.scrollHeight })));
+const sorted = [...frames].sort((a,b) => a-b);
+const state = await page.evaluate(() => window.lanternAtlas.inspect());
+const report = { browser: await browser.version(), viewport: '1280x800', simulatedClock: false, floor: state.floor.index + 1, gridSize: state.floor.size, samples: frames.length, medianMs: sorted[90], p95Ms: sorted[171], maxMs: sorted.at(-1), rails, errors, externalRequests, scope: 'Local headless Chrome rAF cadence, not a guarantee for other devices.' };
+assert.equal(report.gridSize, 39);
+assert.ok(report.p95Ms < 20, '95% of frames should meet a 60fps-feel budget');
+assert.ok(rails.every(r => r.scrollHeight <= r.height + 1));
+assert.equal(errors.length, 0); assert.equal(externalRequests.length, 0);
+report.passed = true;
+mkdirSync('out/browser-v3', { recursive: true });
+writeFileSync('out/browser-v3/performance.json', JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));
+await browser.close();

@@ -5,12 +5,12 @@ import { TITLE, SUBTITLE, BIOMES, FLOORS, ENEMIES, RELICS, distance, cellKey } f
 import { generateFloor, findPath, revealLanternFog } from '../game/src/maze.js';
 import { Expedition } from '../game/src/expedition.js';
 
-test('advertised scale is real: 8 biomes, 40 floors, 12 enemies, 24 relics', () => {
+test('advertised scale is real: 8 biomes, 40 floors, 20 enemies, 40 relics', () => {
   assert.equal(BIOMES.length, 8);
   assert.equal(FLOORS.length, 40);
-  assert.equal(ENEMIES.length, 12);
-  assert.equal(RELICS.length, 24);
-  assert.equal(new Set(FLOORS.filter(f => f.relic !== null).map(f => f.relic)).size, 24);
+  assert.equal(ENEMIES.length, 20);
+  assert.equal(RELICS.length, 40);
+  assert.equal(new Set(FLOORS.filter(f => f.relic !== null).map(f => f.relic)).size, 40);
 });
 
 test('README title and in-game subtitle carry the same implemented feature counts', () => {
@@ -33,8 +33,8 @@ test('each chapter is larger, ending in a connected 39x39 boss labyrinth', () =>
 test('chase indicators reflect actual hunter routing and lantern burst stuns them', () => {
   const game = new Expedition();
   game.reset('chase-visual', 'chapter', 1);
-  const hunter = game.floor.enemies.find(e => ENEMIES[e.type].rule === 'chase');
-  Object.assign(hunter, { x: 4, y: 3, clock: 2, stunned: 0 });
+  const hunter = game.floor.enemies[0];hunter.type=3;
+  Object.assign(hunter, { x: game.player.x + 1, y: game.player.y, clock: 2, stunned: 0 });
   game.updateEnemies(.1);
   assert.equal(hunter.alert, true);
   assert.equal(distance(hunter, game.player), 0);
@@ -67,13 +67,15 @@ test('seeded generation is reproducible and fog is monotonic', () => {
 });
 
 function walk(game, target) {
-  const path = findPath(game.floor, game.player, target, p => game.canEnter(p));
-  assert.ok(path.length || distance(game.player, target) === 0, 'walkable objective');
-  for (const next of path) {
+  for (let i=0;distance(game.player,target)&&i<5000;i++) {
+    const path = findPath(game.floor, game.player, target, p => game.canEnter(p));
+    assert.ok(path.length,'walkable objective');
+    const next=path[0];
     game.moveCooldown = 0;
     assert.ok(game.move(next.x - game.player.x, next.y - game.player.y));
     game.update(0.02);
   }
+  assert.equal(distance(game.player,target),0);
 }
 
 test('complete 40-floor campaign through normal movement and interactions', () => {
@@ -98,7 +100,7 @@ test('complete 40-floor campaign through normal movement and interactions', () =
   assert.equal(game.status, 'complete');
   assert.equal(game.log.length, 40);
   assert.equal(game.totalKeys, 80);
-  assert.equal(game.relics.length, 24);
+  assert.equal(game.relics.length, 40);
 });
 
 test('damage, death penalty, pulse and save restoration preserve run rules', () => {

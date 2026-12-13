@@ -1,0 +1,38 @@
+.identity p { max-width: 720px; font-size: 10px; line-height: 1.5; }
+.left-rail h2 { font-size: 21px; }
+.floor-name { min-height: 0; line-height: 1.4; }
+.left-rail .objective li { margin: 4px 0; }
+.left-rail .vitality p { font-size: 12px; min-height: 32px; }
+.left-rail .ability { padding: 7px 8px; margin: 8px 0; }
+.left-rail #codex-button { padding: 5px 0; height: 24px; width: 100%; }
+.relic-slots { grid-template-columns: repeat(10,1fr); gap: 3px; }
+.relic-slots span { width: auto; height: 14px; font-size: 10px; }
+.left-rail #relic-latest { margin-top: 5px; font-size: 12px; line-height: 1.35; }
+.right-rail { display: flex; flex-direction: column; overflow: hidden; }
+.right-rail .map-panel, .right-rail .journey, .utility-buttons { flex-shrink: 0; }
+.right-rail #minimap { width: 188px; height: 188px; display: block; margin: auto; }
+.right-rail .journey { padding-top: 9px; margin-top: 9px; }
+.right-rail .seed-label { margin-top: 9px; }
+.right-rail .journal { flex: 1; min-height: 63px; display: flex; flex-direction: column; margin: 8px 0; overflow: hidden; }
+#event-log { flex: 1; min-height: 0; max-height: none; overflow: auto; margin-top: 7px; }
+#event-log p { margin: 0 0 6px; font-size: 12px; line-height: 1.45; }
+.utility-buttons { position: static; margin-top: auto; }
+.medal { flex: 0 0 132px; height: 142px; padding: 112px 0 0; line-height: 18px; isolation: isolate; font-size: 12px; white-space: nowrap; }
+.medal::before { width: 92px; height: 92px; left: 20px; top: 0; }
+.medal::after { top: 80px; left: 43px; height: 24px; z-index: -1; }
+#finish-overlay .dialog-heading { min-height: 144px; }
+#finish-overlay .finish-stats { margin: 2px 0 12px; padding: 11px 0; }
+#finish-overlay .finish-relics #finish-relics { max-height: 58px; }
+#finish-overlay .finish-relics p { margin-bottom: 6px; }
+#finish-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.achievement-badge { border: 1px solid #c3a76c; background: #2d3842; padding: 7px 9px; color: #ffe2a2; font: 11px Arial,sans-serif; }
+.achievement-badge.locked { color: #bdc5ce; border-color: #526271; background: #14222f; }
+.achievement-badge small { display: block; font-size: 9px; margin-top: 5px; letter-spacing: 1px; }
+.stats-dialog { width: 760px; max-height: 100%; overflow: auto; background: #172c3b; }
+#lifetime-stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 15px; margin: 18px 0; }
+#lifetime-stats span { display:block; font-size: 10px; color: #c3d4df; }
+#lifetime-stats b { display:block; font: bold 20px monospace; margin-top:5px; color:#f5ce86; }
+#achievement-list { display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-top:14px; }
+#stats-button { width:100%; text-align:left; margin-top:4px; padding:5px 0; }
+#finish-overlay .finish-actions { margin-top: 13px; }
+@media(max-height:760px) { .right-rail #minimap { width:158px; height:158px; } .right-rail .stat-row { margin:2px 0; } .medal { height:120px; padding-top:100px; } .medal::before { width:80px; height:80px; left:26px; } #finish-overlay .dialog-heading {min-height:122px;} .left-rail .ability {margin:6px 0;} .left-rail .objective li {margin:3px 0;} }

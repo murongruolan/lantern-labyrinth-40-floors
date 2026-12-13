@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b20">
-  <title>Labyrinth of a Thousand Lanterns | 8 Biomes - 40 Floors - 24 Relics</title>
+  <title>LABYRINTH OF A THOUSAND LANTERNS - Isometric Lantern Maze Crawler: 40 Named Floors, 8 Biomes, 20 Hunter Types, 40 Relics, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed &amp; Ghost Races</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="layout.css">
   <link rel="stylesheet" href="v2.css">
+  <link rel="stylesheet" href="v3.css">
 </head>
 <body>
   <div id="app">
     <canvas id="world" aria-label="Isometric lantern-lit maze. Use WASD or arrow keys to move; E to interact; Space to repel enemies." tabindex="0"></canvas>
     <header class="topbar">
-      <div class="identity"><svg class="sigil" viewBox="0 0 44 50" aria-hidden="true"><path d="M22 2 39 12v23L22 48 5 35V12Z M22 9v32 M11 15l22 20 M33 15 11 35"/><path d="M17 18h10v14H17z"/></svg><div><span class="eyebrow">AN ATLAS OF LOST LIGHT</span><h1>LABYRINTH OF A THOUSAND LANTERNS</h1><p id="game-subtitle">Isometric Lantern Maze Crawler: 40 Procedural Floors, 8 Biomes, 12 Hunter Types, 24 Relics, Moving Walls, Boss Seals, Daily Seed &amp; Ghost Races</p></div></div>
+      <div class="identity"><svg class="sigil" viewBox="0 0 44 50" aria-hidden="true"><path d="M22 2 39 12v23L22 48 5 35V12Z M22 9v32 M11 15l22 20 M33 15 11 35"/><path d="M17 18h10v14H17z"/></svg><div><span class="eyebrow">AN ATLAS OF LOST LIGHT</span><h1>LABYRINTH OF A THOUSAND LANTERNS</h1><p id="game-subtitle">Isometric Lantern Maze Crawler: 40 Named Floors, 8 Biomes, 20 Hunter Types, 40 Relics, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed &amp; Ghost Races</p></div></div>
       <div class="run-counters" aria-label="Run counters">
         <div><span>RUN TIME</span><strong id="timer">00:00.0</strong></div>
         <div><span>STEPS</span><strong id="steps">0000</strong></div>
@@ -31,8 +32,9 @@
       <section class="objective"><h3>THE WAY FORWARD</h3><ol id="objectives"></ol></section>
       <section class="vitality"><div><h3>VITALITY</h3><span id="health-label">100 / 100</span></div><div class="health-track"><div id="health-fill"></div></div><p id="biome-rule">Roots remember every footstep.</p></section>
       <button id="pulse-button" class="ability"><span class="ability-mark">&#10023;</span><span><b>LANTERN BURST</b><small id="pulse-label">SPACE - repel hunters</small></span></button>
-      <section class="relic-section"><h3>RELIQUARY <span id="relic-count">0 / 24</span></h3><div id="relic-slots" class="relic-slots"></div><p id="relic-latest">Every relic changes the journey.</p></section>
+      <section class="relic-section"><h3>RELIQUARY <span id="relic-count">0 / 40</span></h3><div id="relic-slots" class="relic-slots"></div><p id="relic-latest">Every relic changes the journey.</p></section>
       <button id="codex-button" class="text-button">Field guide <span>J</span></button>
+      <button id="stats-button" class="text-button">Lifetime & achievements <span>L</span></button>
     </aside>
 
     <aside class="right-rail">
@@ -65,7 +67,8 @@
     <section id="map-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="atlas-title"><div class="dialog atlas-dialog"><div class="dialog-heading"><div><span class="eyebrow">REVEALED BY YOUR LANTERN</span><h2 id="atlas-title">The Cartographer's Atlas</h2></div><button data-close="map-overlay">Close <kbd>M</kbd></button></div><canvas id="atlas" width="500" height="500" aria-label="Full explored map with uncharted fog"></canvas><div class="atlas-bottom"><span id="atlas-explored"></span><span>Amber &#9671; exit - brass + key - pink hunter</span></div></div></section>
     <section id="codex-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="codex-title"><div class="dialog codex-dialog"><div class="dialog-heading"><div><span class="eyebrow">THE LANTERNKEEPER'S NOTES</span><h2 id="codex-title">Hunters & Relics</h2></div><button data-close="codex-overlay">Close <kbd>J</kbd></button></div><div id="codex-content" class="codex-content"></div></div></section>
     <section id="pause-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="dialog pause-dialog"><span class="eyebrow">THE FLAME IS STILL</span><h2 id="pause-title">Expedition paused</h2><p>Your timer and every hunter wait with you.</p><button id="continue-button" class="primary">Continue the journey</button><button id="save-button">Save & return to camp</button></div></section>
-    <section id="finish-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="finish-title"><div class="dialog finish-dialog"><div class="dialog-heading"><div><span id="finish-context" class="eyebrow">EXPEDITION COMPLETE</span><h2 id="finish-title">The light found its way home.</h2></div><div id="medal" class="medal">GOLD</div></div><div id="finish-stats" class="finish-stats"></div><div class="finish-body"><div><h3>FLOOR-BY-FLOOR CHRONICLE</h3><div id="floor-log" class="floor-log"></div></div><div class="finish-relics"><h3>RELICS BROUGHT HOME</h3><div id="finish-relics"></div><p id="ghost-summary"></p><p>Rekindling costs 15 seconds. Gold: under 2:30 per floor, without a death.</p></div></div><div class="finish-actions"><button id="again-button" class="primary">Race your ghost</button><button id="camp-button">Return to camp</button><button id="review-map-button">Review final atlas</button></div></div></section>
+    <section id="finish-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="finish-title"><div class="dialog finish-dialog"><div class="dialog-heading"><div><span id="finish-context" class="eyebrow">EXPEDITION COMPLETE</span><h2 id="finish-title">The light found its way home.</h2></div><div id="medal" class="medal">GOLD</div></div><div id="finish-stats" class="finish-stats"></div><div class="finish-body"><div><h3>FLOOR-BY-FLOOR CHRONICLE</h3><div id="floor-log" class="floor-log"></div></div><div class="finish-relics"><h3>RELICS BROUGHT HOME</h3><div id="finish-relics"></div><p id="ghost-summary"></p><p>Rekindling costs 15 seconds. Gold: under 2:30 per floor, without a death.</p></div></div><div id="finish-badges" aria-label="Unlocked achievements"></div><div class="finish-actions"><button id="again-button" class="primary">Race your ghost</button><button id="camp-button">Return to camp</button><button id="review-map-button">Review final atlas</button></div></div></section>
+    <section id="stats-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="stats-title"><div class="dialog stats-dialog"><div class="dialog-heading"><div><span class="eyebrow">EVERY FLAME LEAVES A TRACE</span><h2 id="stats-title">The Lanternkeeper's Legacy</h2></div><button data-close="stats-overlay">Close <kbd>L</kbd></button></div><div id="lifetime-stats"></div><h3 id="achievement-count"></h3><div id="achievement-list"></div></div></section>
   </div>
   <script type="module" src="src/main.js"></script>
 </body>

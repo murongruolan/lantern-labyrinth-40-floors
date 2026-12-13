@@ -16,6 +16,11 @@ await page.clock.install();
 const state=()=>page.evaluate(()=>window.lanternAtlas.inspect());
 try {
   await page.goto(baseURL);
+  await page.locator('#seed-input').blur();await page.keyboard.press('l');
+  assert.equal(await page.evaluate(()=>window.lanternAtlas.overlay()),'stats-overlay');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>window.lanternAtlas.overlay()),'start-panel');
+  report.checks.push('Lifetime page opened from camp returns to camp with Escape');
   await page.fill('#seed-input','UX-CHECK'); await page.click('#begin-button');
   await page.clock.runFor(400);
   const initial=await state(), target={x:5,y:3};
@@ -49,7 +54,7 @@ try {
   await page.keyboard.press('z'); await page.clock.runFor(200);
   report.checks.push('Z toggles between full-maze overview and player-centered focus camera');
   await page.keyboard.press('j'); await page.clock.runFor(300);
-  assert.equal(await page.locator('.codex-entry').count(),36); report.checks.push('Field guide exposes all 12 hunters and 24 relics');
+  assert.equal(await page.locator('.codex-entry').count(),76); report.checks.push('Field guide exposes all 20 hunters, 40 relics and 16 traps');
   await page.keyboard.press('Escape'); await page.clock.runFor(200);
   await page.click('#sound-button'); assert.equal(await page.locator('#sound-button').getAttribute('aria-pressed'),'true');
   report.checks.push('WebAudio sound toggle responds to user interaction');
@@ -59,6 +64,12 @@ try {
   const resumed=await state();
   assert.equal(resumed.steps,saved.steps); assert.equal(resumed.seed,saved.seed); assert.equal(resumed.player.x,saved.player.x); assert.equal(resumed.player.y,saved.player.y);
   report.checks.push('Save, page reload and resume preserve position, steps and seed');
+  await page.click('#stats-button');await page.clock.runFor(350);
+  assert.equal(await page.locator('#achievement-list .achievement-badge').count(),30);
+  assert.ok((await page.locator('#lifetime-stats').textContent()).includes('STEPS'));
+  const t=await state();await page.clock.runFor(1000);assert.equal((await state()).elapsed,t.elapsed);
+  await page.keyboard.press('Escape');await page.clock.runFor(250);
+  report.checks.push('Lifetime page exposes 30 persistent achievement states and pauses play');
   await page.click('#new-button'); await page.clock.runFor(300); await page.click('[data-mode="daily"]');
   await page.click('#chapter-picker button:nth-child(8)'); await page.click('#begin-button'); await page.clock.runFor(300);
   const daily=await state(); const utcDate=await page.evaluate(()=>new Date().toISOString().slice(0,10));

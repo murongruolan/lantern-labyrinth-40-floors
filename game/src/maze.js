@@ -1,4 +1,4 @@
-import { BIOMES, ENEMIES, FLOORS, DIRECTIONS, seededRandom, distance, cellKey } from './content.js';
+import { BIOMES, ENEMIES, FLOORS, TRAPS, DIRECTIONS, seededRandom, distance, cellKey } from './content.js';
 
 export function findPath(floor, start, target, canEnter = () => true) {
   const queue = [start];
@@ -44,8 +44,14 @@ export function generateFloor(seed, index) {
     stack.push(next);
   }
   for (let y = 1; y <= 5; y++) for (let x = 1; x <= 5; x++) grid[y][x] = 0;
+  // A sealed 2x2 vault reuses a corner of the safe entrance chamber.
+  // Its boundary cannot cut the procedural maze's through routes.
+  for (const [x,y] of [[3,1],[3,2],[1,3],[2,3]]) grid[y][x] = 1;
+  if (index === 5) for (let y = 12; y <= 16; y++) for (let x = 12; x <= 16; x++) grid[y][x] = 0;
+  if (index === 39) for (let y = 14; y <= 24; y++) for (let x = 14; x <= 24; x++) grid[y][x] = 0;
   const shortcuts = [];
   for (let y = 2; y < n - 2; y++) for (let x = 2; x < n - 2; x++) {
+    if (x <= 3 && y <= 3) continue;
     if (grid[y][x] && ((grid[y][x - 1] === 0 && grid[y][x + 1] === 0) || (grid[y - 1][x] === 0 && grid[y + 1][x] === 0))) shortcuts.push({ x, y });
   }
   for (let count = 0; count < biome.loops + spec.chapterFloor; count++) {
@@ -53,10 +59,12 @@ export function generateFloor(seed, index) {
     if (wall) grid[wall.y][wall.x] = 0;
   }
   const floor = { ...spec, grid, biome, random, items: [], enemies: [], traps: [], lanterns: [], seals: [], seen: new Set(), visited: new Set(), switchOn: false, gateOpen: false, turn: 0 };
-  const start = { x: 3, y: 3 };
+  floor.vault = { wall: {x:2,y:3}, tiles: [{x:1,y:1},{x:2,y:1},{x:1,y:2},{x:2,y:2}], open:false, claimed:false };
+  floor.boss = index === 39 ? {x:19,y:19, sealed:false} : null;
+  const start = index === 5 ? {x:14,y:14} : { x: 3, y: 3 };
   floor.start = start;
   const cells = [];
-  for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) if (!grid[y][x]) cells.push({ x, y });
+  for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) if (!grid[y][x] && !(x<3&&y<3)) cells.push({ x, y });
   const ranked = cells.map(p => ({ ...p, route: findPath(floor, start, p).length })).sort((a, b) => b.route - a.route);
   floor.exit = { x: ranked[0].x, y: ranked[0].y };
   const finalPath = findPath(floor, start, floor.exit);
@@ -79,18 +87,24 @@ export function generateFloor(seed, index) {
   for (let i = 0; i < 5; i++) floor.items.push({ ...pick(0.95), type: i % 2 ? 'tonic' : 'spark', taken: false });
   for (let i = 0; i < 8 + spec.biome; i++) floor.lanterns.push(pick(1.1));
   for (let i = 0; i < spec.enemies; i++) {
-    const type = (spec.biome * 2 + i % 3) % ENEMIES.length;
+    const type = (index * 3 + i) % ENEMIES.length;
     const origin = pick(1.1);
     floor.enemies.push({ ...origin, home: { ...origin }, type, clock: random(), stunned: 0, direction: i % 4, patrol: pick(1.1) });
   }
-  if (spec.biome > 0) for (let i = 0; i < 5 + spec.biome; i++) floor.traps.push({ ...pick(1.1), phase: random() * 4, kind: spec.biome === 1 ? 'vent' : spec.biome === 2 ? 'water' : spec.biome === 6 ? 'ice' : 'rift' });
-  for (let i = 0; i < spec.seals; i++) floor.seals.push({ ...pick(0.9), active: false });
+  for (let i = 0; i < 6 + spec.biome; i++) floor.traps.push({ ...pick(1.1), phase: random() * 4, kind: TRAPS[spec.biome*2+i%2].kind });
+  // The first foundry opens in a central mixed-species furnace arena.
+  if (index === 5) {
+    [{x:16,y:14,type:12},{x:16,y:16,type:13},{x:14,y:16,type:15}].forEach((p,i)=>Object.assign(floor.enemies[i],p,{home:{x:p.x,y:p.y},clock:0}));
+    Object.assign(floor.traps[0],{x:15,y:15,kind:'vent',phase:0});
+  }
+  for (let i = 0; i < spec.seals; i++) floor.seals.push({ ...reserve([{x:14,y:20},{x:20,y:14},{x:23,y:23}][i]), active: false });
   return floor;
 }
 
 export function revealLanternFog(floor, player, radius) {
   for (let y = Math.max(0, player.y - radius); y <= Math.min(floor.size - 1, player.y + radius); y++) {
     for (let x = Math.max(0, player.x - radius); x <= Math.min(floor.size - 1, player.x + radius); x++) {
+      if (x<3 && y<3 && !floor.vault?.open) continue;
       if (Math.hypot(x - player.x, y - player.y) <= radius) floor.seen.add(cellKey(x, y));
     }
   }

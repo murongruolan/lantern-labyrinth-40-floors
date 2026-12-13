@@ -1,4 +1,5 @@
-import { TITLE, SUBTITLE, BIOMES, ENEMIES, RELICS, cellKey } from './content.js';
+import { TITLE, SUBTITLE, BIOMES, ENEMIES, RELICS, TRAPS, ACHIEVEMENTS, cellKey } from './content.js';
+import { mergeLifetime, achievementBadges } from './progression.js';
 import { Expedition } from './expedition.js';
 import { IsometricLanternRenderer, drawExploredMap } from './renderer.js';
 import { LanternSound } from './sound.js';
@@ -70,7 +71,7 @@ function updateFloorUI() {
   $('chapter-number').textContent = `CHAPTER ${['I','II','III','IV','V','VI','VII','VIII'][f.biome === undefined ? 0 : Math.floor(f.index / 5)]} / VIII`;
   $('biome-name').textContent = f.biome.name;
   $('floor-name').textContent = `${String(f.index + 1).padStart(2, '0')} / 40 - ${f.name}`;
-  $('world-subtitle').textContent = f.index === 39 ? 'THE ECLIPSE / BOSS LABYRINTH' : `${f.name.toUpperCase()} / FLOOR ${String(f.index + 1).padStart(2, '0')}`;
+  $('world-subtitle').textContent = `${f.name.toUpperCase()} / FLOOR ${String(f.index + 1).padStart(2, '0')}`;
   $('biome-rule').textContent = f.biome.hazard;
   $('floor-pips').innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i === f.chapterFloor ? 'current' : i < f.chapterFloor ? 'past' : ''}"></i>`).join('');
   $('seed-label').textContent = `SEED: ${game.seed}`;
@@ -91,7 +92,7 @@ function updateHUD() {
   const alerted = f.enemies.filter(e => e.alert && !e.stunned && f.seen.has(cellKey(e.x, e.y)));
   $('threat-status').textContent = alerted.length ? `${alerted.length} HUNTER${alerted.length > 1 ? 'S' : ''} IN PURSUIT` : `${f.size} x ${f.size} / ${f.biome.short}`;
   $('threat-status').classList.toggle('pursuit', alerted.length > 0);
-  $('relic-count').textContent = `${game.relics.length} / 24`;
+  $('relic-count').textContent = `${game.relics.length} / 40`;
   $('relic-slots').innerHTML = RELICS.map(relic => `<span class="${game.relics.includes(relic.id) ? 'owned' : ''}" title="${relic.name}: ${relic.description}">${game.relics.includes(relic.id) ? '&#9670;' : '&#183;'}</span>`).join('');
   $('relic-latest').textContent = game.relics.length ? RELICS[game.relics.at(-1)].name : 'Every relic changes the journey.';
   const seals = f.seals.length ? `<li class="${f.seals.every(s => s.active) ? 'done' : ''}">Rekindle ${f.seals.filter(s => s.active).length}/3 seals</li>` : '';
@@ -100,12 +101,12 @@ function updateHUD() {
   drawExploredMap($('minimap'), game);
   if (activeOverlay === 'map-overlay') {
     drawExploredMap($('atlas'), game, true);
-    $('atlas-explored').textContent = `FLOOR ${f.index + 1} / ${f.size} x ${f.size} / ${game.exploration}% CHARTED`;
+    $('atlas-explored').textContent = `FLOOR ${f.index + 1} / ${game.exploration}% CHARTED / ${f.vault.open ? 'HIDDEN VAULT REVEALED' : 'VAULT UNKNOWN'}`;
   }
   $('toast').style.opacity = performance.now() / 1000 < toastUntil ? '1' : '.45';
 }
 
-function ghostKey() { return `lantern-ghost:${game.seed}:${game.mode}:${game.firstFloor}`; }
+function ghostKey() { return `lantern-ghost-v3:${game.seed}:${game.mode}:${game.firstFloor}`; }
 
 function beginExpedition(race = false) {
   const utcDate = new Date().toISOString().slice(0, 10);
@@ -122,19 +123,33 @@ function beginExpedition(race = false) {
 }
 
 function saveGame() {
-  if (game.status === 'playing') writeStorage('lantern-save', game.snapshot());
+  saveLifetime();
+  if (game.status === 'playing') writeStorage('lantern-save-v3', game.snapshot());
+}
+
+function saveLifetime() { writeStorage('lantern-lifetime-v3',mergeLifetime(readStorage('lantern-lifetime-v3'),game)); }
+
+function openStats() {
+  saveLifetime();
+  const stats = readStorage('lantern-lifetime-v3');
+  $('lifetime-stats').innerHTML = [['FLOORS',stats.floors],['STEPS',stats.steps],['RUNS WON',stats.runs],['KEYS',stats.keys],['RELICS',`${stats.relics.length}/40`],['VAULTS',stats.vaults],['BURSTS',stats.bursts],['TIME',timeText(stats.seconds)],['DEATHS',stats.deaths]].map(([label,value])=>`<div><span>${label}</span><b>${value}</b></div>`).join('');
+  $('achievement-count').textContent = `${stats.achievements.length} / 30 ACHIEVEMENTS`;
+  $('achievement-list').innerHTML = ACHIEVEMENTS.map(a=>`<div class="achievement-badge ${stats.achievements.includes(a.id)?'unlocked':'locked'}">${stats.achievements.includes(a.id)?'&#10023;':'&#183;'} ${a.name}<small>${stats.achievements.includes(a.id)?'UNLOCKED':'LOCKED'}</small></div>`).join('');
+  setOverlay('stats-overlay');
 }
 
 function finishExpedition() {
+  saveLifetime();
+  $('finish-badges').innerHTML = achievementBadges(game.achievements,5);
   const previous = readStorage(ghostKey());
   const best = !previous || game.time < previous.time;
   const saved = best ? writeStorage(ghostKey(), { time: game.time, history: game.history }) : true;
-  try { localStorage.removeItem('lantern-save'); } catch { /* Private browsing still supports a complete unsaved run. */ }
+  try { localStorage.removeItem('lantern-save-v3'); } catch { /* Private browsing still supports a complete unsaved run. */ }
   $('finish-title').textContent = game.lastFloor === 39 && game.mode === 'campaign' ? 'All forty floors. A thousand lights restored.' : 'The light found its way home.';
   $('finish-context').textContent = game.lastFloor === 39 ? `${game.log.length} FLOORS CLEARED / LANTERN EATER SEALED` : 'EXPEDITION COMPLETE';
   $('medal').textContent = `${game.medal} MEDAL`;
   $('medal').dataset.rank = game.medal.toLowerCase();
-  $('finish-stats').innerHTML = [['RUN TIME', timeText(game.time, true)], ['STEPS', String(game.steps)], ['RELICS', `${game.relics.length} / 24`], ['KEYS', String(game.totalKeys)], ['DEATHS', String(game.deaths)]].map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('');
+  $('finish-stats').innerHTML = [['RUN TIME', timeText(game.time, true)], ['STEPS', String(game.steps)], ['RELICS', `${game.relics.length} / 40`], ['KEYS', String(game.totalKeys)], ['DEATHS', String(game.deaths)]].map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('');
   $('floor-log').innerHTML = `<div class="log-row"><span>FLR</span><span>BIOME / CHARTED</span><span>TIME</span><span>STEPS</span></div>` + game.log.map(row => `<div class="log-row"><b>${String(row.floor).padStart(2, '0')}</b><span>${row.biome} / ${row.explored}%</span><span>${timeText(row.seconds)}</span><span>${row.steps}</span></div>`).join('');
   $('finish-relics').textContent = game.relics.length ? game.relics.map(id => RELICS[id].name).join(' / ') : 'No relics recovered. A lighter pack, a harder journey.';
   $('ghost-summary').textContent = !saved ? 'Storage unavailable. This run remains visible until you leave.' : best ? 'Personal best. Your route is saved locally as a ghost for the next descent.' : `Personal best: ${timeText(previous.time)}. Your earlier ghost still holds the record.`;
@@ -144,13 +159,13 @@ function finishExpedition() {
 }
 
 function openCodex() {
-  $('codex-content').innerHTML = '<h3>12 HUNTERS / LEARN THEIR RHYTHMS</h3>' + ENEMIES.map(enemy => `<div class="codex-entry"><b>${enemy.name}</b><p>${enemy.rule.toUpperCase()} - ${enemy.damage} damage - a step every ${enemy.speed}s - senses ${enemy.sense} tiles</p></div>`).join('') + '<h3>24 RELICS / STACK THEIR GIFTS</h3>' + RELICS.map(relic => `<div class="codex-entry ${game.relics.includes(relic.id) ? 'owned' : ''}"><b>${relic.name}</b><p>${relic.description}</p></div>`).join('');
+  $('codex-content').innerHTML = '<h3>20 HUNTERS / LEARN THEIR RHYTHMS</h3>' + ENEMIES.map(enemy => `<div class="codex-entry"><b style="color:${enemy.color}">${enemy.name}</b><p>${enemy.rule.toUpperCase()} - ${enemy.damage} damage - a step every ${enemy.speed}s - senses ${enemy.sense} tiles</p></div>`).join('') + '<h3>40 RELICS / STACK THEIR GIFTS</h3>' + RELICS.map(relic => `<div class="codex-entry ${game.relics.includes(relic.id) ? 'owned' : ''}"><b>${relic.name}</b><p>${relic.description}</p></div>`).join('') + '<h3>16 TRAPS / TWO PER BIOME</h3>'+TRAPS.map(t=>`<div class="codex-entry"><b>${t.name}</b><p>${t.kind.toUpperCase()} / ${t.damage} damage / active 1.4s, quiet 2.6s</p></div>`).join('')+'<h3>HIDDEN VAULTS</h3><p>Look for the fractured gold wall in the northwest chamber. Press E beside it, then step inside for healing and a refreshed burst.</p>';
   setOverlay('codex-overlay');
 }
 
 function toCamp() {
   if (game.status === 'playing') saveGame();
-  $('resume-button').hidden = !readStorage('lantern-save');
+  $('resume-button').hidden = !readStorage('lantern-save-v3');
   setOverlay('start-panel');
 }
 
@@ -176,12 +191,13 @@ $('chapter-picker').replaceChildren(...BIOMES.map((b, index) => {
 $('begin-button').addEventListener('click', () => beginExpedition());
 $('again-button').addEventListener('click', () => beginExpedition(true));
 $('resume-button').addEventListener('click', () => {
-  const saved = readStorage('lantern-save');
+  const saved = readStorage('lantern-save-v3');
   if (saved && game.restore(saved)) { ghost = readStorage(ghostKey());ghostIndex = 0;setOverlay(null);updateFloorUI();updateHUD(); }
 });
-$('resume-button').hidden = !readStorage('lantern-save');
+$('resume-button').hidden = !readStorage('lantern-save-v3');
 $('map-button').addEventListener('click', () => { setOverlay('map-overlay');updateHUD(); });
 $('codex-button').addEventListener('click', openCodex);
+$('stats-button').addEventListener('click', openStats);
 $('pause-button').addEventListener('click', () => { if (game.status === 'playing') setOverlay('pause-overlay'); });
 $('continue-button').addEventListener('click', () => setOverlay(null));
 $('save-button').addEventListener('click', toCamp);
@@ -195,7 +211,7 @@ $('sound-button').addEventListener('click', () => {
   $('sound-button').setAttribute('aria-pressed', String(sound.enabled));
   sound.play('key');
 });
-document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => setOverlay(game.status === 'complete' ? 'finish-overlay' : null)));
+document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => setOverlay(game.status === 'complete' ? 'finish-overlay' : game.status === 'ready' ? 'start-panel' : null)));
 
 const keys = { w: [0,-1], ArrowUp: [0,-1], d: [1,0], ArrowRight: [1,0], s: [0,1], ArrowDown: [0,1], a: [-1,0], ArrowLeft: [-1,0] };
 addEventListener('keydown', event => {
@@ -210,12 +226,13 @@ addEventListener('keydown', event => {
   if (keys[event.key] || event.code === 'Space') event.preventDefault();
   if (event.repeat && !keys[event.key]) return;
   if (event.key === 'Escape') {
-    if (activeOverlay && activeOverlay !== 'start-panel' && activeOverlay !== 'finish-overlay') setOverlay(game.status === 'complete' ? 'finish-overlay' : null);
+    if (activeOverlay && activeOverlay !== 'start-panel' && activeOverlay !== 'finish-overlay') setOverlay(game.status === 'complete' ? 'finish-overlay' : game.status === 'ready' ? 'start-panel' : null);
     else if (!activeOverlay) setOverlay('pause-overlay');
     return;
   }
   if (event.key.toLowerCase() === 'm' && activeOverlay !== 'start-panel') { setOverlay(activeOverlay === 'map-overlay' ? game.status === 'complete' ? 'finish-overlay' : null : 'map-overlay');updateHUD();return; }
   if (event.key.toLowerCase() === 'j' && activeOverlay !== 'start-panel') { if (activeOverlay === 'codex-overlay') setOverlay(null);else openCodex();return; }
+  if (event.key.toLowerCase() === 'l') { if (activeOverlay === 'stats-overlay') setOverlay(game.status==='complete'?'finish-overlay':game.status==='ready'?'start-panel':null);else openStats();return; }
   if (activeOverlay) return;
   if (keys[event.key]) { held.add(event.key);game.path = [];game.move(...keys[event.key]); }
   if (event.key.toLowerCase() === 'e') game.interact();
