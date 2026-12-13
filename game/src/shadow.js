@@ -12,6 +12,8 @@ export const TOOLS = [
 export function prepareFloor(game) {
   const f = game.floor;
   f.forgotten = new Set();
+  f.stolenTiles = new Set();
+  f.relitTiles = new Set();
   f.chalk = [];
   f.trail = [{ ...f.start }];
   game.oil = Math.max(game.oil, 65);
@@ -28,12 +30,14 @@ export function award(game, points, label, chain = true) {
   game.notify('score', `${label} +${value} / combo x${game.combo}`);
 }
 
-export function relight(game, radius) {
+export function relight(game, radius, source = game.player) {
   const f = game.floor;
-  const before = f.forgotten.size;
-  revealLanternFog(f, game.player, radius);
-  for (const key of f.forgotten) if (f.seen.has(key)) f.forgotten.delete(key);
-  game.metrics.relit += before - f.forgotten.size;
+  const before = new Set(f.forgotten);
+  revealLanternFog(f, source, radius);
+  for (const key of before) if (!f.forgotten.has(key) && !f.relitTiles.has(key)) {
+    f.relitTiles.add(key);
+    game.metrics.relit++;
+  }
 }
 
 export function stealLight(game, source, radius = 2, boss = false) {
@@ -43,11 +47,15 @@ export function stealLight(game, source, radius = 2, boss = false) {
     for (let x = Math.max(0, source.x - radius); x <= Math.min(f.size - 1, source.x + radius); x++) {
       const key = cellKey(x, y);
       if (Math.hypot(x - source.x, y - source.y) > radius || distance({x,y}, game.player) < 2) continue;
-      if (f.seen.delete(key)) { f.forgotten.add(key); count++; }
+      if (f.seen.delete(key)) {
+        f.forgotten.add(key);
+        count++;
+        // Count each floor tile once per run, not every reveal/theft cycle.
+        if (!f.stolenTiles.has(key)) { f.stolenTiles.add(key); game.metrics.stolen++; }
+      }
     }
   }
   if (count) {
-    game.metrics.stolen += count;
     game.theftVisual = 1;
     game.theftSource = { x: source.x, y: source.y };
     if (game.elapsed >= (game.nextTheftBanner || 0)) {

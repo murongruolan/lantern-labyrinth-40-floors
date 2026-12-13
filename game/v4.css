@@ -46,9 +46,20 @@ h3,.map-caption,.chapter-label { font-size:13px; }
 #tool-hotbar span { font:bold 16px Georgia,serif; }
 #tool-hotbar b { display:block; font:11px Arial,sans-serif; color:#d3c6a6; margin-top:4px; }
 #biome-strip { display:none; }
-footer { padding-top:7px; }
+footer { padding-top:7px; height:112px; bottom:6px; }
+.left-rail,.right-rail { bottom:126px; }
+.left-rail h2 { margin-top:6px; }
+.left-rail .floor-name { margin-top:4px; }
+.left-rail .vitality p { line-height:1.35; }
+.left-rail #stats-button { margin-top:0; }
+.right-rail .journal { min-height:48px; }
+.journal h3 { margin-bottom:4px; line-height:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
+#event-log { flex:none; margin-top:0; overflow:hidden; }
+#event-log p { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; line-height:20px; }
+#event-log p:not(:first-child) { display:none; }
 .controls { padding-top:6px; margin-top:5px; }
-#world-caption { bottom:154px; font-size:12px; }
+#world-caption { bottom:172px; font-size:12px; }
+#oil-panel { bottom:126px; }
 #toast { display:none; }
 #app[data-overlay]:not([data-overlay=""]) #event-banner,#app[data-overlay]:not([data-overlay=""]) #score-popup { display:none; }
 #finish-overlay .finish-stats { grid-template-columns:repeat(6,1fr); gap:10px; }

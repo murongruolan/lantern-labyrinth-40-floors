@@ -131,7 +131,7 @@ function updateHUD() {
   $('toast').style.opacity = performance.now() / 1000 < toastUntil ? '1' : '.45';
 }
 
-function ghostKey() { return `lantern-ghost-v4:${game.seed}:${game.mode}:${game.firstFloor}`; }
+function ghostKey() { return `lantern-ghost-v5:${game.seed}:${game.mode}:${game.firstFloor}`; }
 
 function beginExpedition(race = false) {
   const utcDate = new Date().toISOString().slice(0, 10);
@@ -150,14 +150,14 @@ function beginExpedition(race = false) {
 
 function saveGame() {
   saveLifetime();
-  if (game.status === 'playing') writeStorage('lantern-save-v4', game.snapshot());
+  if (game.status === 'playing') writeStorage('lantern-save-v5', game.snapshot());
 }
 
-function saveLifetime() { writeStorage('lantern-lifetime-v4',mergeLifetime(readStorage('lantern-lifetime-v4'),game)); }
+function saveLifetime() { writeStorage('lantern-lifetime-v5',mergeLifetime(readStorage('lantern-lifetime-v5'),game)); }
 
 function openStats() {
   saveLifetime();
-  const stats = readStorage('lantern-lifetime-v4');
+  const stats = readStorage('lantern-lifetime-v5');
   $('lifetime-stats').innerHTML = [['FLOORS',stats.floors],['STEPS',stats.steps],['RUNS WON',stats.runs],['KEYS',stats.keys],['RELICS',`${stats.relics.length}/40`],['VAULTS',stats.vaults],['BURSTS',stats.bursts],['TIME',timeText(stats.seconds)],['DEATHS',stats.deaths]].map(([label,value])=>`<div><span>${label}</span><b>${value}</b></div>`).join('');
   $('achievement-count').textContent = `${stats.achievements.length} / 30 ACHIEVEMENTS`;
   $('achievement-list').innerHTML = ACHIEVEMENTS.map(a=>`<div class="achievement-badge ${stats.achievements.includes(a.id)?'unlocked':'locked'}">${stats.achievements.includes(a.id)?'&#10023;':'&#183;'} ${a.name}<small>${stats.achievements.includes(a.id)?'UNLOCKED':'LOCKED'}</small></div>`).join('');
@@ -170,13 +170,13 @@ function finishExpedition() {
   const previous = readStorage(ghostKey());
   const best = !previous || game.time < previous.time;
   const saved = best ? writeStorage(ghostKey(), { time: game.time, history: game.history }) : true;
-  try { localStorage.removeItem('lantern-save-v4'); } catch { /* Private browsing still supports a complete unsaved run. */ }
+  try { localStorage.removeItem('lantern-save-v5'); } catch { /* Private browsing still supports a complete unsaved run. */ }
   $('finish-title').textContent = game.lastFloor === 39 && game.mode === 'campaign' ? 'All forty floors. A thousand lights restored.' : 'The light found its way home.';
   $('finish-context').textContent = game.lastFloor === 39 ? `${game.log.length} FLOORS CLEARED / LANTERN EATER SEALED` : 'EXPEDITION COMPLETE';
   $('medal').textContent = `${game.medal} MEDAL`;
   $('medal').dataset.rank = game.medal.toLowerCase();
   $('finish-stats').innerHTML = [['SCORE', game.score.toLocaleString('en-US')], ['RUN TIME', timeText(game.time, true)], ['STEPS', String(game.steps)], ['RELICS', `${game.relics.length} / 40`], ['KEYS', String(game.totalKeys)], ['DEATHS', String(game.deaths)]].map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('');
-  $('finish-context').textContent += ` / ${game.metrics.stolen} TILES STOLEN / ${game.metrics.relit} RE-LIT`;
+  $('finish-context').textContent += ` / ${game.metrics.stolen} TILES FORGOTTEN / ${game.metrics.relit} RE-LIT (UNIQUE / RUN)`;
   $('floor-log').innerHTML = `<div class="log-row"><span>FLR</span><span>BIOME / CHARTED</span><span>TIME</span><span>STEPS</span></div>` + game.log.map(row => `<div class="log-row"><b>${String(row.floor).padStart(2, '0')}</b><span>${row.biome} / ${row.explored}%</span><span>${timeText(row.seconds)}</span><span>${row.steps}</span></div>`).join('');
   $('finish-relics').textContent = game.relics.length ? game.relics.map(id => RELICS[id].name).join(' / ') : 'No relics recovered. A lighter pack, a harder journey.';
   $('ghost-summary').textContent = !saved ? 'Storage unavailable. This run remains visible until you leave.' : best ? 'Personal best. Your route is saved locally as a ghost for the next descent.' : `Personal best: ${timeText(previous.time)}. Your earlier ghost still holds the record.`;
@@ -193,7 +193,7 @@ function openCodex() {
 
 function toCamp() {
   if (game.status === 'playing') saveGame();
-  $('resume-button').hidden = !readStorage('lantern-save-v4');
+  $('resume-button').hidden = !readStorage('lantern-save-v5');
   setOverlay('start-panel');
 }
 
@@ -219,10 +219,10 @@ $('chapter-picker').replaceChildren(...BIOMES.map((b, index) => {
 $('begin-button').addEventListener('click', () => beginExpedition());
 $('again-button').addEventListener('click', () => beginExpedition(true));
 $('resume-button').addEventListener('click', () => {
-  const saved = readStorage('lantern-save-v4');
+  const saved = readStorage('lantern-save-v5');
   if (saved && game.restore(saved)) { ghost = readStorage(ghostKey());ghostIndex = 0;setOverlay(null);updateFloorUI();updateHUD(); }
 });
-$('resume-button').hidden = !readStorage('lantern-save-v4');
+$('resume-button').hidden = !readStorage('lantern-save-v5');
 $('map-button').addEventListener('click', () => { setOverlay('map-overlay');updateHUD(); });
 $('codex-button').addEventListener('click', openCodex);
 $('stats-button').addEventListener('click', openStats);

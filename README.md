@@ -53,6 +53,13 @@ Choose a five-floor **Chapter Expedition** in any biome, the full forty-floor **
 - Death rekindles you at the entrance with **+15 seconds**; collected keys and relics remain. Gold requires no deaths and under 2:30 per floor; silver is under 4:30 per floor; otherwise bronze.
 - Personal-best route recording and translucent **speed-run ghost** replay for the same seed, mode and starting chapter. Save/resume, sound toggle, keyboard focus states and reduced-motion support.
 
+## v5: final safe polish
+
+- The complete bottom controls row has a 6px viewport margin at 1280x800 and 1024x768; the five-tool hotbar retains its 57px height. The journal shows its latest entry with a clean single-line ellipsis rather than clipping a wrapped line.
+- Finish-card tile totals are **unique per run, keyed by floor and tile**. Repeated theft/re-light cycles at the same coordinate do not inflate either total. The live minimap/atlas counter still shows tiles **currently** forgotten; the banner records that live count at the event. These intentionally differ from the unique run totals. Walking, flares, bursts, switches, vault reveals and forced movement all use the same re-light accounting.
+- The boss screenshot is captured through normal play after using saved flare charges, with 40-70% oil; no state injection or image editing. All four captures come from the final full forty-floor campaign.
+- v5 uses independent `lantern-save-v5`, `lantern-ghost-v5:` and `lantern-lifetime-v5` storage, preserving submitted v4 data and avoiding reuse of legacy inflated counters. The title and implemented content counts are unchanged. No new features.
+
 ## v4: the dark steals your map back
 
 - **Shadow theft is real state loss, not a cosmetic fog overlay.** Light-Eaters remove previously charted tiles within three tiles of their path; the unsealed floor 40 boss does so within seven tiles every 2.5 seconds. Both maps show dark violet smudges and an exact `TILES FORGOTTEN` counter. Walking back, flares, switches and lantern bursts can re-light affected tiles. Chalk marks survive theft to help reconstruct your route. Sealing the boss stops its theft.
@@ -86,8 +93,8 @@ Each successive chapter adds two tiles to both maze dimensions. A seven-tile sta
 | `game/index.html`, `game/style.css`, `game/layout.css`, `game/v2.css`, `game/v3.css`, `game/v4.css` | Accessible controls, opaque dialogs and readable dashboard |
 | `main.ts` | Official output packager and deterministic `buildDossier` call |
 | `vendor/makefun-game.ts` | Unmodified official competition helper |
-| `tests/maze.test.mjs`, `tests/v3.test.mjs`, `tests/v4.test.mjs` | Content, reachability, campaign, progression, tools, oil, score, theft, saves and marker-layout regressions |
-| `tests/browser-v4.mjs`, `tests/browser-ux-v4.mjs`, `tests/browser-performance-v4.mjs` | Current full campaign, screenshot provenance, input/UI regressions and unclocked frame cadence |
+| `tests/maze.test.mjs`, `tests/v3.test.mjs`, `tests/v4.test.mjs`, `tests/v5.test.mjs` | Content, reachability, campaign, progression, tools, oil, score, theft, saves and marker-layout regressions |
+| `tests/browser-v5.mjs`, `tests/browser-ux-v5.mjs`, `tests/browser-performance-v5.mjs` | Current full campaign, screenshot provenance, input/UI regressions and unclocked frame cadence |
 
 ## Test and package
 
@@ -100,11 +107,11 @@ Optional browser regression tools (development only; not loaded by the game):
 ```sh
 npm install --no-save --package-lock=false playwright@1.66.0
 npx playwright install chromium
-node tests/browser-ux-v4.mjs
-node tests/browser-v4.mjs
+node tests/browser-ux-v5.mjs
+node tests/browser-v5.mjs
 ```
 
-Keep `node serve.ts` running in another terminal. To use installed Chromium/Chrome/Edge instead, set `CHROME_EXECUTABLE` to its absolute executable path. `LANTERN_BASE_URL` overrides the default local server. v4 tests write to ignored `out/browser-v4/`, never overwrite the submitted captures. The campaign driver plans routes from read-only diagnostics but only acts through keyboard/mouse input; it does not inject game state. Playwright's simulated clock advances the same update loop and preserves the resulting run counters; captured times are game simulation time, not the test's wall-clock duration. Older version drivers are retained for history; use browser-v4.mjs for this version.
+Keep `node serve.ts` running in another terminal. To use installed Chromium/Chrome/Edge instead, set `CHROME_EXECUTABLE` to its absolute executable path. `LANTERN_BASE_URL` overrides the default local server. v5 tests write to ignored `out/browser-v5/`, never overwrite the submitted captures. The campaign driver plans routes from read-only diagnostics but only acts through keyboard/mouse input; it does not inject game state. Playwright's simulated clock advances the same update loop and preserves the resulting run counters; captured times are game simulation time, not the test's wall-clock duration. Older version drivers are retained for history; use browser-v5.mjs for this version.
 
 Packaging needs no dependency install. Set `MAKEFUN_OUTPUT_DIR` to an empty destination, then run:
 
