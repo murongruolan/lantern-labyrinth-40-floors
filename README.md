@@ -76,7 +76,7 @@ node tests/browser-ux.mjs
 node tests/browser-playthrough.mjs
 ```
 
-Keep `node serve.ts` running in another terminal. To use installed Chrome instead, set `CHROME_EXECUTABLE` to its absolute executable path. `PLAYWRIGHT_MODULE` may point to an already installed Playwright module; `LANTERN_BASE_URL` overrides the default local server. Tests write to ignored `out/browser/`, never overwrite the submitted captures. The campaign driver plans routes from read-only diagnostics but only acts through keyboard/mouse input; it does not inject game state. Playwright's simulated clock advances the same update loop and preserves the resulting run counters; captured times are game simulation time, not the test's wall-clock duration.
+Keep `node serve.ts` running in another terminal. To use installed Chrome instead, set `CHROME_EXECUTABLE` to its absolute executable path. `LANTERN_BASE_URL` overrides the default local server. Tests write to ignored `out/browser/`, never overwrite the submitted captures. The campaign driver plans routes from read-only diagnostics but only acts through keyboard/mouse input; it does not inject game state. Playwright's simulated clock advances the same update loop and preserves the resulting run counters; captured times are game simulation time, not the test's wall-clock duration.
 
 Packaging needs no dependency install. Set `MAKEFUN_OUTPUT_DIR` to an empty destination, then run:
 

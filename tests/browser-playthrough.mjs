@@ -1,6 +1,6 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+import { chromium } from 'playwright';
 import { findPath } from '../game/src/maze.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
