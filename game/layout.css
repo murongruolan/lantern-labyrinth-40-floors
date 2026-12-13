@@ -1,0 +1,18 @@
+/* Keep the complete dashboard visible on the competition's 1280x800 frame. */
+.left-rail, .right-rail { overflow-y: auto; scrollbar-width: thin; }
+@media (max-height: 850px) {
+  .floor-pips { margin: 12px 0 17px; }
+  .objective ol { margin: 11px 0 16px; }
+  .objective li { margin: 8px 0; }
+  .ability { margin: 12px 0 17px; }
+  .relic-slots { margin-top: 10px; }
+  .journey { margin-top: 16px; padding-top: 14px; }
+  .journal { margin-top: 16px; }
+  #event-log p { margin-bottom: 6px; line-height: 1.5; }
+  #event-log p:nth-child(n+3) { display: none; }
+  .utility-buttons { margin-top: 12px; }
+}
+@media (max-width: 800px) {
+  body { overflow: auto; }
+  #app { min-width: 800px; min-height: 700px; }
+}
