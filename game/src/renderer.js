@@ -1,5 +1,5 @@
 import { distance, cellKey } from './content.js';
-import { drawHunter, drawTrap, drawBoss, drawVault, wallOcclusion } from './v3-render.js';
+import { drawHunter, hunterMarkers, drawTrap, drawBoss, drawVault, wallOcclusion } from './v3-render.js';
 
 function polygon(ctx, points, fill, stroke = null) {
   ctx.beginPath();
@@ -16,7 +16,7 @@ export class IsometricLanternRenderer {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.width = 1280;
     this.height = 800;
-    this.zoom = 1;
+    this.zoom = 1.65;
     this.pointer = null;
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -179,7 +179,7 @@ export class IsometricLanternRenderer {
     polygon(c, [[px, py - 9], [px, py + 6], [px - 7, py]], '#6c9b94');
   }
 
-  drawEnemy(enemy,time) { drawHunter.call(this,enemy,time); }
+  drawEnemy(enemy,time,player,marker) { drawHunter.call(this,enemy,time,player,marker); }
 
   drawGate(f, time) {
     const c = this.ctx;
@@ -221,6 +221,7 @@ export class IsometricLanternRenderer {
     const c = this.ctx;
     const player = ghost || game.player;
     const [x, y] = this.point((player.renderX ?? player.x) + 0.5, (player.renderY ?? player.y) + 0.5);
+    c.save();c.translate(x,y);c.scale(1.85,1.85);c.translate(-x,-y);
     if (ghost) c.globalAlpha = 0.35;
     c.fillStyle = '#070f13aa';c.beginPath();c.ellipse(x, y + 2, 9, 4, 0, 0, Math.PI * 2);c.fill();
     polygon(c, [[x - 6, y - 3], [x - 4, y - 16], [x + 3, y - 17], [x + 7, y - 2], [x + 1, y + 2]], ghost ? '#9fd8e3' : '#e2c48b', '#f3ddad');
@@ -228,7 +229,7 @@ export class IsometricLanternRenderer {
     c.fillStyle = '#d1b27e';c.beginPath();c.arc(x, y - 21, 5, 0, Math.PI * 2);c.fill();
     c.fillStyle = '#344640';c.beginPath();c.ellipse(x, y - 22, 6, 4, 0, 0, Math.PI * 2);c.fill();
     if (!ghost) {
-      this.glow(x + 10, y - 11, 120, '#ffcd8188');
+      this.glow(x + 10, y - 11, game.oil>0?100:35, '#ffcd8188');
       this.glow(x + 10, y - 11, 24, '#fff4c8bb');
       c.strokeStyle = '#d2c8a2';c.lineWidth = 1;c.beginPath();c.moveTo(x + 3, y - 14);c.lineTo(x + 10, y - 11);c.stroke();
       c.fillStyle = '#fff0bd';c.fillRect(x + 8, y - 12, 5, 7);
@@ -245,6 +246,7 @@ export class IsometricLanternRenderer {
       }
     }
     c.globalAlpha = 1;
+    c.restore();
   }
 
   render(game, time, ghost = null) {
@@ -254,12 +256,12 @@ export class IsometricLanternRenderer {
     if (this.zoom > 1) {
       const [px, py] = this.point(game.player.renderX + .5, game.player.renderY + .5);
       this.ox += this.width / 2 - px;
-      this.oy += this.height * .48 - py;
+      this.oy += this.height * .51 - py;
     }
     time = this.reducedMotion ? 0 : time;
     this.drawBackground(time, f.biome);
     const c = this.ctx;
-    c.save();c.beginPath();c.rect(218, 165, this.width - 451, this.height - 272);c.clip();
+    c.save();c.beginPath();c.rect(218, 118, this.width - 451, this.height - 260);c.clip();
     this.drawIsland(f);
     const pathKeys = new Set(game.path.map(p => cellKey(p.x, p.y)));
     for (let sum = 0; sum <= (f.size - 1) * 2; sum++) {
@@ -268,11 +270,11 @@ export class IsometricLanternRenderer {
         const key = cellKey(x, y);
         const seen = f.seen.has(key);
         const d = Math.hypot(x - game.player.x, y - game.player.y);
-        const light = Math.max(0, 1 - d / (game.effects.light + 5));
+        const light = Math.max(0, 1 - d / (game.lightRadius + 5));
         const brightness = seen ? 0.83 + light * 0.17 : 0.53;
         c.globalAlpha = brightness;
         this.diamond(x, y, 0, f.biome.floor, '#b6b79719');
-        if (f.visited.has(key)) this.diamond(x + 0.33, y + 0.33, 0.5, f.biome.accent + '70');
+        if (f.visited.has(key) && seen) this.diamond(x + 0.2, y + 0.2, 0.5, '#efbf5155');
         if (f.grid[y][x]) this.drawWall(f, x, y, brightness, time);
         else {
           if(seen && d<game.effects.light+5) { const shade=wallOcclusion.call(this,f,game.player,x,y);if(shade)this.diamond(x,y,.2,`rgba(3,12,26,${shade*.42})`); }
@@ -296,7 +298,10 @@ export class IsometricLanternRenderer {
             for (const item of f.items.filter(i => !i.taken && i.x === x && i.y === y)) {
               if (item.type === 'key') this.drawKey(item, time);
               else if (item.type === 'relic') this.drawRelic(item, time);
-              else this.drawLantern(x, y, time, true);
+              else if(item.type==='oil') {
+                const [px,py]=this.point(x+.5,y+.5,2);this.glow(px,py-6,20,'#f5ca7166');
+                c.fillStyle='#9eced0';c.fillRect(px-4,py-12,8,12);c.fillStyle='#f5cd72';c.fillRect(px-3,py-5,6,4);c.fillStyle='#e4c99a';c.fillRect(px-2,py-15,4,4);
+              } else this.drawLantern(x, y, time, true);
             }
           }
           if (ghost && ghost.x === x && ghost.y === y) this.drawPlayer(game, time, ghost);
@@ -305,8 +310,12 @@ export class IsometricLanternRenderer {
       }
     }
     // Floor-bound motes and emissive silhouettes stay readable above tall walls.
+    this.drawShadow(game,time);
+    this.drawTrail(game);
     this.drawAtmosphere(f, time);
-    for (const enemy of f.enemies) if (f.seen.has(cellKey(enemy.x, enemy.y))) this.drawEnemy(enemy, time);
+    const visibleHunters = f.enemies.filter(enemy => f.seen.has(cellKey(enemy.x, enemy.y)) || distance(enemy,game.player)<8);
+    const markers = hunterMarkers(this.point.bind(this), visibleHunters, game.player);
+    visibleHunters.forEach((enemy,i) => this.drawEnemy(enemy, time, game.player, markers[i]));
     if(f.boss) drawBoss.call(this,f,time);
     this.drawPlayer(game, time);
     if (distance(f.lever, game.player) < 7 && f.enemies.filter(e=>e.alert&&!e.stunned).length<2) {
@@ -352,6 +361,37 @@ export class IsometricLanternRenderer {
   }
 
   canHighlight(game, p) { return game.floor.seen.has(cellKey(p.x, p.y)) && game.floor.grid[p.y]?.[p.x] === 0; }
+
+  drawTrail(game) {
+    const c=this.ctx,f=game.floor;
+    c.save();c.strokeStyle='#ffd56d';c.lineWidth=3;c.shadowColor='#ffc343';c.shadowBlur=12;c.lineJoin='round';
+    for(let i=1;i<f.trail.length;i++) {
+      const a=f.trail[i-1],b=f.trail[i];
+      if(distance(a,b)!==1)continue;
+      const [ax,ay]=this.point(a.x+.5,a.y+.5,2),[bx,by]=this.point(b.x+.5,b.y+.5,2);
+      c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+      if(i%3===0){const angle=Math.atan2(by-ay,bx-ax);c.save();c.translate((ax+bx)/2,(ay+by)/2);c.rotate(angle);c.beginPath();c.moveTo(-5,-4);c.lineTo(1,0);c.lineTo(-5,4);c.stroke();c.restore();}
+    }
+    c.shadowBlur=0;c.strokeStyle='#f5f5e5';c.lineWidth=3;
+    for(const p of f.chalk){const [x,y]=this.point(p.x+.5,p.y+.5,3);c.beginPath();c.ellipse(x,y,10,5,0,0,Math.PI*2);c.moveTo(x-6,y-4);c.lineTo(x+6,y+4);c.moveTo(x+6,y-4);c.lineTo(x-6,y+4);c.stroke();}
+    c.restore();
+  }
+
+  drawShadow(game,time) {
+    const c=this.ctx,f=game.floor;
+    c.save();
+    for(const key of f.forgotten){const [x,y]=key.split(',').map(Number);this.diamond(x,y,2,'#100f21c9','#a875cf55');}
+    if(game.theftVisual&&game.theftSource){
+      const [sx,sy]=this.point(game.theftSource.x+.5,game.theftSource.y+.5,32),[px,py]=this.point(game.player.renderX+.5,game.player.renderY+.5,24);
+      c.globalAlpha=game.theftVisual;c.strokeStyle='#d9a6ff';c.lineWidth=3;c.shadowBlur=17;c.shadowColor='#a16fff';
+      for(let i=0;i<3;i++){c.beginPath();c.moveTo(px,py);c.quadraticCurveTo((px+sx)/2+Math.sin(time*3+i)*35,(py+sy)/2-25-i*12,sx,sy);c.stroke();}
+    }
+    if(game.compassUntil>game.elapsed){
+      const [x,y]=this.point(game.player.x+.5,game.player.y+.5,70),[ex,ey]=this.point(f.exit.x+.5,f.exit.y+.5);
+      c.globalAlpha=1;c.translate(x,y);c.rotate(Math.atan2(ey-y,ex-x));c.strokeStyle='#b8f7ff';c.lineWidth=4;c.beginPath();c.moveTo(-25,0);c.lineTo(30,0);c.lineTo(19,-10);c.moveTo(30,0);c.lineTo(19,10);c.stroke();
+    }
+    c.restore();
+  }
 }
 
 export function drawExploredMap(canvas, game, full = false) {
@@ -362,8 +402,10 @@ export function drawExploredMap(canvas, game, full = false) {
   c.fillStyle = '#0b181d';c.fillRect(0, 0, canvas.width, canvas.height);
   for (let y = 0; y < f.size; y++) for (let x = 0; x < f.size; x++) {
     const seen = f.seen.has(cellKey(x, y));
-    c.fillStyle = !seen ? '#09131f' : f.grid[y][x] ? f.biome.wall : f.visited.has(cellKey(x, y)) ? '#ddbd77' : f.biome.floor;
+    const stolen=f.forgotten.has(cellKey(x,y));
+    c.fillStyle = stolen ? '#120d21' : !seen ? '#09131f' : f.grid[y][x] ? f.biome.wall : f.visited.has(cellKey(x, y)) ? '#ddbd77' : f.biome.floor;
     c.fillRect(pad + x * cell, pad + y * cell, Math.ceil(cell) - (full ? 1 : 0), Math.ceil(cell) - (full ? 1 : 0));
+    if(stolen){c.fillStyle='#271735';c.beginPath();c.ellipse(pad+(x+.5)*cell,pad+(y+.5)*cell,cell*.7,cell*.6,0,0,Math.PI*2);c.fill();if(full&&(x+y)%3===0){c.strokeStyle='#b980cd';c.lineWidth=1;c.beginPath();c.moveTo(pad+x*cell,pad+y*cell);c.lineTo(pad+(x+1)*cell,pad+(y+1)*cell);c.stroke();}}
     if (!seen && full && (x + y) % 4 === 0) { c.fillStyle = '#304148';c.fillRect(pad + x * cell + cell / 2, pad + y * cell + cell / 2, 1, 1); }
   }
   const dot = (p, color, kind = 'dot') => {
@@ -377,6 +419,7 @@ export function drawExploredMap(canvas, game, full = false) {
   };
   for (const item of f.items) if (!item.taken && f.seen.has(cellKey(item.x, item.y))) dot(item, item.type === 'key' ? '#e6c581' : '#b8d9cb', item.type === 'key' ? 'key' : 'dot');
   for (const enemy of f.enemies) if (f.seen.has(cellKey(enemy.x, enemy.y))) dot(enemy, '#db9296');
+  for (const p of f.chalk) {const x=pad+(p.x+.5)*cell,y=pad+(p.y+.5)*cell;c.strokeStyle='#fffbe4';c.lineWidth=2;c.beginPath();c.arc(x,y,cell*.55,0,Math.PI*2);c.moveTo(x-cell*.45,y-cell*.45);c.lineTo(x+cell*.45,y+cell*.45);c.stroke();}
   if (f.seen.has(cellKey(f.lever.x, f.lever.y))) dot(f.lever, f.switchOn ? '#b0d6a5' : '#c2a876');
   for (const seal of f.seals) dot(seal, seal.active ? '#d7ca90' : '#9b6d97');
   if(f.vault.open) { for(const p of f.vault.tiles) {c.fillStyle='#f8d178';c.fillRect(pad+p.x*cell,pad+p.y*cell,cell,cell);} if(full){ c.fillStyle='#ffe5a2';c.font='bold 10px Arial';c.textAlign='left';c.fillText('HIDDEN VAULT',pad+4*cell,pad+2*cell); } }
@@ -387,5 +430,5 @@ export function drawExploredMap(canvas, game, full = false) {
   const px = pad + (game.player.x + 0.5) * cell;
   const py = pad + (game.player.y + 0.5) * cell;
   c.beginPath();c.arc(px, py, cell * 1.1, 0, Math.PI * 2);c.stroke();
-  if (full) { c.font = 'bold 11px Arial';c.fillStyle = '#c7d8e1';c.textAlign = 'left';c.fillText('N', 2, 11);c.textAlign = 'right';c.fillText('UNCHARTED = DARK', canvas.width - 12, 11); }
+  if (full) { c.font = 'bold 12px Arial';c.fillStyle = '#f1c5ff';c.textAlign = 'left';c.fillText('N', 2, 11);c.textAlign = 'right';c.fillText(`${f.forgotten.size} TILES FORGOTTEN`, canvas.width - 12, 11); }
 }

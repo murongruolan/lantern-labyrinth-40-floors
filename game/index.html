@@ -4,19 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b20">
-  <title>LABYRINTH OF A THOUSAND LANTERNS - Isometric Lantern Maze Crawler: 40 Named Floors, 8 Biomes, 20 Hunter Types, 40 Relics, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed &amp; Ghost Races</title>
+  <title>LABYRINTH OF A THOUSAND LANTERNS - The Dark Steals Your Map Back: 40 Named Floors, 8 Biomes, 20 Hunters, 40 Relics, 5 Tools, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed &amp; Ghost Races</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="layout.css">
   <link rel="stylesheet" href="v2.css">
   <link rel="stylesheet" href="v3.css">
+  <link rel="stylesheet" href="v4.css">
 </head>
 <body>
   <div id="app">
     <canvas id="world" aria-label="Isometric lantern-lit maze. Use WASD or arrow keys to move; E to interact; Space to repel enemies." tabindex="0"></canvas>
     <header class="topbar">
-      <div class="identity"><svg class="sigil" viewBox="0 0 44 50" aria-hidden="true"><path d="M22 2 39 12v23L22 48 5 35V12Z M22 9v32 M11 15l22 20 M33 15 11 35"/><path d="M17 18h10v14H17z"/></svg><div><span class="eyebrow">AN ATLAS OF LOST LIGHT</span><h1>LABYRINTH OF A THOUSAND LANTERNS</h1><p id="game-subtitle">Isometric Lantern Maze Crawler: 40 Named Floors, 8 Biomes, 20 Hunter Types, 40 Relics, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed &amp; Ghost Races</p></div></div>
+      <div class="identity"><svg class="sigil" viewBox="0 0 44 50" aria-hidden="true"><path d="M22 2 39 12v23L22 48 5 35V12Z M22 9v32 M11 15l22 20 M33 15 11 35"/><path d="M17 18h10v14H17z"/></svg><div><span class="eyebrow">AN ATLAS OF LOST LIGHT</span><h1>LABYRINTH OF A THOUSAND LANTERNS</h1><p id="game-subtitle">The Dark Steals Your Map Back: 40 Named Floors, 8 Biomes, 20 Hunters, 40 Relics, 5 Tools, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed &amp; Ghost Races</p></div></div>
       <div class="run-counters" aria-label="Run counters">
+        <div class="score-counter"><span>SCORE</span><strong id="score">0</strong></div>
         <div><span>RUN TIME</span><strong id="timer">00:00.0</strong></div>
         <div><span>STEPS</span><strong id="steps">0000</strong></div>
         <div><span>KEYS</span><strong id="keys">0 / 2</strong></div>
@@ -45,9 +47,14 @@
     </aside>
 
     <div id="threat-status" role="status">25 x 25 / VERDANT</div>
+    <div id="event-banner" role="status" aria-live="polite"><small>THE DARK STEALS YOUR MAP BACK</small><strong></strong></div>
+    <div id="score-popup" aria-live="polite"></div>
+    <div id="oil-panel"><span>LANTERN OIL</span><div class="oil-track"><i id="oil-fill"></i></div><b id="oil-label">100%</b></div>
+    <div id="forgotten-counter" role="status">0 TILES FORGOTTEN</div>
     <div id="world-caption"><span class="diamond"></span><span id="world-subtitle">THE FIRST WICK</span><span class="diamond"></span></div>
     <div id="toast" role="status">Find two brass keys. Carry the light to the sun gate.</div>
     <footer>
+      <nav id="tool-hotbar" aria-label="Expedition tools"></nav>
       <div id="biome-strip" class="biome-strip"></div>
       <div class="controls"><span><kbd>WASD</kbd> / <kbd>&#8593;&#8592;&#8595;&#8594;</kbd> Move</span><span><kbd>E</kbd> Interact</span><span><kbd>SPACE</kbd> Burst</span><span><kbd>M</kbd> Atlas</span><span><kbd>Z</kbd> Focus view</span><span>Click a revealed tile to walk</span><button id="new-button">New expedition</button></div>
     </footer>

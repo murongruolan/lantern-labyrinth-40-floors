@@ -1,10 +1,10 @@
-# LABYRINTH OF A THOUSAND LANTERNS - Isometric Lantern Maze Crawler: 40 Named Floors, 8 Biomes, 20 Hunter Types, 40 Relics, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed & Ghost Races
+# LABYRINTH OF A THOUSAND LANTERNS - The Dark Steals Your Map Back: 40 Named Floors, 8 Biomes, 20 Hunters, 40 Relics, 5 Tools, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed & Ghost Races
 
 [![make.fun](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 [![Rank](https://make.fun/badge/best-maze-game-20261212-1200/murongruolan/lantern-labyrinth-40-floors/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 [![Reward](https://make.fun/badge/best-maze-game-20261212-1200/murongruolan/lantern-labyrinth-40-floors/reward.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 
-An original offline maze expedition on a floating stone atlas. Carry a warm lantern through an enormous isometric labyrinth; the light you carry permanently charts the living minimap. Recover two brass keys, lower an ancient wall, escape through the locked sun gate, and descend toward the Lantern Eater.
+An original offline maze expedition on a floating stone atlas. **The dark steals your map back.** Light-Eaters erase charted tiles as they move; the floor 40 Lantern Eater devours whole patches of your atlas. Follow your glowing gold footsteps and white chalk junction marks, replenish your lantern oil, and re-light the stolen corridors. Recover two brass keys, lower an ancient wall, escape through the locked sun gate, and descend toward the Lantern Eater.
 
 All artwork is drawn by our own Canvas renderer. Every sound is synthesized with WebAudio. No downloaded art, fonts, music, engine, tracking, remote API, or game-time external request. The game is static JavaScript, HTML and CSS, with no build step or runtime dependency.
 
@@ -26,7 +26,12 @@ Open `http://127.0.0.1:8080`. Alternatively, serve `game/` with any static HTTP 
 | M | Open/close the explored atlas; the run pauses |
 | J | Field guide: all hunter behaviors and relic effects |
 | L | Lifetime statistics and all 30 achievement badges; pauses the run |
-| Z | Toggle full-maze overview / 135% player-centered focus camera |
+| Z | Toggle full-maze overview / default 165% player-centered focus camera |
+| 1 / Chalk | Mark the current junction in the world, minimap and atlas; unlimited |
+| 2 / Flare | Reveal/re-light a 13-tile radius and restore 15 oil; one charge |
+| 3 / Compass | Show the actual exit bearing for 8 seconds; one charge |
+| 4 / Pick | Break an adjacent cracked vault wall; invalid targets consume nothing |
+| 5 / Bell | Stun hunters within 7 tiles for 6 seconds; one charge |
 | Escape | Pause/back |
 | Click a revealed floor tile | Walk the shortest known path; unknown corridors require exploration |
 | Sound button | Enable/disable synthesized audio |
@@ -48,6 +53,15 @@ Choose a five-floor **Chapter Expedition** in any biome, the full forty-floor **
 - Death rekindles you at the entrance with **+15 seconds**; collected keys and relics remain. Gold requires no deaths and under 2:30 per floor; silver is under 4:30 per floor; otherwise bronze.
 - Personal-best route recording and translucent **speed-run ghost** replay for the same seed, mode and starting chapter. Save/resume, sound toggle, keyboard focus states and reduced-motion support.
 
+## v4: the dark steals your map back
+
+- **Shadow theft is real state loss, not a cosmetic fog overlay.** Light-Eaters remove previously charted tiles within three tiles of their path; the unsealed floor 40 boss does so within seven tiles every 2.5 seconds. Both maps show dark violet smudges and an exact `TILES FORGOTTEN` counter. Walking back, flares, switches and lantern bursts can re-light affected tiles. Chalk marks survive theft to help reconstruct your route. Sealing the boss stops its theft.
+- **Five actual tools**, usable through number keys or the illustrated bottom hotbar. Finite tools start with three charges, gain one on each new floor, and cap at nine. Chalk is unlimited. The original E vault interaction remains available as a slower-to-discover alternative; the pick is a dedicated shortcut to that action.
+- **Lantern oil** drains 0.45 per successful step. Three seeded, reachable oil flasks per floor restore 45 each, clamped to 100; flares restore 15, and a new floor guarantees at least 65. Empty oil reduces the actual reveal radius and visible lantern bloom; it never makes the campaign impossible. The unsealed boss also steals four oil per theft pulse.
+- **Score and combos:** keys are 150 base points, relics 225, and vault treasure a fixed 500. Consecutive scored pickups within 12 seconds build a multiplier, capped at x5. Floor clears award 300 plus five points per remaining second below 180 seconds. A blocked wrong turn costs +3 seconds with a two-second repeat guard. Floating score feedback, the top SCORE counter and the actual finish card all use the same run score.
+- Default close follow camera, approximately doubled player/hunter sprites, 14px HUD body text, a glowing gold direction-arrow trail, durable white chalk circles and 2.8-second solid serif event panels make current action visible without opening the guide.
+- v4 uses separate `lantern-save-v4`, `lantern-ghost-v4:` and `lantern-lifetime-v4` browser storage. No v3 saves, ghosts, tags or handoff artifacts are changed.
+
 The title's thousand lanterns is the expedition's story, not a claim of one thousand distinct models or authored levels.
 
 ## v3: named depths, living threats and a lasting legacy
@@ -63,16 +77,17 @@ Each successive chapter adds two tiles to both maze dimensions. A seven-tile sta
 | `game/src/content.js` | Biomes, floor recipes, hunter definitions, relic effects, seeded RNG |
 | `game/src/maze.js` | Connected maze generation, objective placement, BFS routes, exploration fog |
 | `game/src/expedition.js` | Run state, movement, gates/switches/seals, AI, hazards, relics, medals, saves |
+| `game/src/shadow.js` | Five tools, oil supplies, shadow theft, relighting, score and combo rules |
 | `game/src/renderer.js` | Original isometric stone diorama, lantern lighting, entities and map rendering |
 | `game/src/v3-render.js` | Twenty hunter silhouettes, animated traps, soft wall occlusion, visible boss and vaults |
 | `game/src/progression.js` | Idempotent lifetime accumulation and earned achievement badges |
 | `game/src/main.js` | Input, UI, dialogs, daily seed, local saves, ghost playback and game loop |
 | `game/src/sound.js` | Original WebAudio oscillator effects |
-| `game/index.html`, `game/style.css`, `game/layout.css`, `game/v2.css`, `game/v3.css` | Accessible controls, opaque dialogs and readable dashboard |
+| `game/index.html`, `game/style.css`, `game/layout.css`, `game/v2.css`, `game/v3.css`, `game/v4.css` | Accessible controls, opaque dialogs and readable dashboard |
 | `main.ts` | Official output packager and deterministic `buildDossier` call |
 | `vendor/makefun-game.ts` | Unmodified official competition helper |
-| `tests/maze.test.mjs`, `tests/v3.test.mjs` | Counts, every hunter/relic/trap, achievements, lifetime, reachability, campaign and state tests |
-| `tests/browser-v3.mjs`, `tests/browser-ux.mjs` | v3 headless Chrome full-campaign, screenshot provenance and UI regressions |
+| `tests/maze.test.mjs`, `tests/v3.test.mjs`, `tests/v4.test.mjs` | Content, reachability, campaign, progression, tools, oil, score, theft, saves and marker-layout regressions |
+| `tests/browser-v4.mjs`, `tests/browser-ux-v4.mjs`, `tests/browser-performance-v4.mjs` | Current full campaign, screenshot provenance, input/UI regressions and unclocked frame cadence |
 
 ## Test and package
 
@@ -85,11 +100,11 @@ Optional browser regression tools (development only; not loaded by the game):
 ```sh
 npm install --no-save --package-lock=false playwright@1.66.0
 npx playwright install chromium
-node tests/browser-ux.mjs
-node tests/browser-v3.mjs
+node tests/browser-ux-v4.mjs
+node tests/browser-v4.mjs
 ```
 
-Keep `node serve.ts` running in another terminal. To use installed Chrome instead, set `CHROME_EXECUTABLE` to its absolute executable path. `LANTERN_BASE_URL` overrides the default local server. Tests write to ignored `out/browser/` and `out/browser-v3/`, never overwrite the submitted captures. The campaign driver plans routes from read-only diagnostics but only acts through keyboard/mouse input; it does not inject game state. Playwright's simulated clock advances the same update loop and preserves the resulting run counters; captured times are game simulation time, not the test's wall-clock duration. The older browser-playthrough.mjs is retained for the v2 history; use browser-v3.mjs for this version.
+Keep `node serve.ts` running in another terminal. To use installed Chromium/Chrome/Edge instead, set `CHROME_EXECUTABLE` to its absolute executable path. `LANTERN_BASE_URL` overrides the default local server. v4 tests write to ignored `out/browser-v4/`, never overwrite the submitted captures. The campaign driver plans routes from read-only diagnostics but only acts through keyboard/mouse input; it does not inject game state. Playwright's simulated clock advances the same update loop and preserves the resulting run counters; captured times are game simulation time, not the test's wall-clock duration. Older version drivers are retained for history; use browser-v4.mjs for this version.
 
 Packaging needs no dependency install. Set `MAKEFUN_OUTPUT_DIR` to an empty destination, then run:
 
@@ -99,7 +114,7 @@ node main.ts
 
 The output contains `game/`, four browser-rendered `screenshots/`, and the official `dossier.json`. Without that variable the official `/output` path is used. Repeated packaging of the same sources produces the same dossier bytes.
 
-The four screenshots are unedited 1280x800 Chrome captures from one forty-floor campaign: **Emberglass** with three distinct pursuing hunters, a firing vent and glowing exit; an opaque **Drowned** atlas about 70% charted with an opened hidden vault; the visible **floor 40 Lantern Eater**, its three lit seals and a real player burst; and the actual forty-floor victory with a large medal, stats and unlocked achievement badges. All retain the HUD and minimap. Captures finish CSS dialog transitions before recording, without post-processing images. Their provenance and browser results accompany the version handoff.
+The four screenshots are unedited 1280x800 Chromium captures from one forty-floor campaign: **Emberglass** with three pursuing hunter types, a walked gold trail, chalk, a large event panel, tools and oil; its **atlas with actual stolen dark smudges**, an exact forgotten counter and persistent chalk; the **floor 40 Lantern Eater actively stealing light**, two lit seals and the third not yet bound; and the actual forty-floor victory with SCORE, a medal, stats and earned achievements. All retain the HUD and minimap. Their exact state, provenance and browser results accompany the version handoff.
 
 ## Provenance and license
 

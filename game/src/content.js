@@ -1,5 +1,5 @@
 export const TITLE = 'LABYRINTH OF A THOUSAND LANTERNS';
-export const SUBTITLE = 'Isometric Lantern Maze Crawler: 40 Named Floors, 8 Biomes, 20 Hunter Types, 40 Relics, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed & Ghost Races';
+export const SUBTITLE = 'The Dark Steals Your Map Back: 40 Named Floors, 8 Biomes, 20 Hunters, 40 Relics, 5 Tools, 16 Traps, Hidden Vaults, Lantern Eater Boss, 30 Achievements, Daily Seed & Ghost Races';
 export const BIOMES = [
   { name: 'The Verdant Archive', short: 'VERDANT', floor: '#28463f', wall: '#638176', side: '#344f48', accent: '#add4b1', hazard: 'Roots remember every footstep.', rule: 'GARDENS', loops: 7 },
   { name: 'Emberglass Foundry', short: 'EMBERGLASS', floor: '#713a2b', wall: '#d88955', side: '#914330', accent: '#ffbd70', hazard: 'Hot vents pulse every four seconds.', rule: 'VENTS', loops: 4 },

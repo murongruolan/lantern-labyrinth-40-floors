@@ -105,7 +105,11 @@ export function revealLanternFog(floor, player, radius) {
   for (let y = Math.max(0, player.y - radius); y <= Math.min(floor.size - 1, player.y + radius); y++) {
     for (let x = Math.max(0, player.x - radius); x <= Math.min(floor.size - 1, player.x + radius); x++) {
       if (x<3 && y<3 && !floor.vault?.open) continue;
-      if (Math.hypot(x - player.x, y - player.y) <= radius) floor.seen.add(cellKey(x, y));
+      if (Math.hypot(x - player.x, y - player.y) <= radius) {
+        const key=cellKey(x,y);
+        floor.seen.add(key);
+        floor.forgotten?.delete(key);
+      }
     }
   }
   floor.visited.add(cellKey(player.x, player.y));

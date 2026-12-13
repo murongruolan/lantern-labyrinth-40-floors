@@ -5,10 +5,30 @@ function poly(c,points,fill,stroke) {
   if(stroke) {c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke();}
 }
 
-export function drawHunter(enemy,time) {
+export function hunterMarkers(point, enemies, player) {
+  const occupied = [point(player.x + .5, player.y + .5, 4)];
+  return enemies.map(enemy => {
+    const anchor = point(enemy.x + .5, enemy.y + .5, 4);
+    const candidates = [anchor];
+    for (const radius of [74, 108, 148, 190]) for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6;
+      candidates.push([anchor[0] + Math.cos(angle) * radius, anchor[1] + Math.sin(angle) * radius]);
+    }
+    const marker = candidates.find(p => occupied.every(q => Math.hypot(p[0]-q[0], p[1]-q[1]) >= 73)) || anchor;
+    occupied.push(marker);
+    return marker;
+  });
+}
+
+export function drawHunter(enemy,time,player=null,marker=null) {
   const c=this.ctx, type=ENEMIES[enemy.type];
-  const [px,py]=this.point(enemy.x+.5,enemy.y+.5,4);
-  c.save();c.translate(px,py);const scale=enemy.small?.8:1.35;c.scale(scale,scale);
+  const [ax,ay]=this.point(enemy.x+.5,enemy.y+.5,4);
+  const [px,py]=marker || [ax,ay];
+  // Screen-space marker separation preserves silhouettes; tethers retain actual tile positions.
+  if(Math.hypot(px-ax,py-ay)>1) {
+    c.save();c.strokeStyle=type.color;c.lineWidth=2;c.beginPath();c.moveTo(ax,ay);c.lineTo(px,py);c.stroke();c.beginPath();c.ellipse(ax,ay,7,3,0,0,Math.PI*2);c.stroke();c.restore();
+  }
+  c.save();c.translate(px,py);const scale=enemy.small?1.4:2.35;c.scale(scale,scale);
   const color=enemy.stunned?'#b6d8d4':type.color, bob=Math.sin(time*3+enemy.type)*1.5;
   this.glow(0,-8,enemy.alert?30:22,type.color+'66');
   c.fillStyle='#06111baa';c.beginPath();c.ellipse(0,4,11,5,0,0,Math.PI*2);c.fill();

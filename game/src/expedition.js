@@ -1,5 +1,6 @@
 import { ENEMIES, RELICS, TRAPS, ACHIEVEMENTS, trapActive, FLOORS, DIRECTIONS, distance, cellKey } from './content.js';
 import { generateFloor, findPath, revealLanternFog } from './maze.js';
+import { prepareFloor, award, relight, stealLight, useTool } from './shadow.js';
 
 export class Expedition {
   constructor(notify = () => {}) {
@@ -22,7 +23,18 @@ export class Expedition {
     this.totalKeys = 0;
     this.relics = [];
     this.achievements = [];
-    this.metrics = { bursts:0, stuns:0, vaults:0, treasures:0, switches:0, seals:0 };
+    this.metrics = { bursts:0, stuns:0, vaults:0, treasures:0, switches:0, seals:0, stolen:0, relit:0, tools:0, oilFlasks:0 };
+    this.tools = { flare:2, compass:2, pick:2, bell:2 };
+    this.oil = 100;
+    this.score = 0;
+    this.combo = 0;
+    this.lastScoreAt = -100;
+    this.scorePopup = null;
+    this.compassUntil = 0;
+    this.theftVisual = 0;
+    this.nextTheftBanner = 0;
+    this.wrongTurnUntil = 0;
+    this.bossTheftClock = 0;
     this.log = [];
     this.history = [];
     this.path = [];
@@ -46,6 +58,7 @@ export class Expedition {
     this.floorStartSteps = this.steps;
     this.path = [];
     this.health = Math.min(this.maxHealth, this.health + 30);
+    prepareFloor(this);
     this.invincible = 3;
     revealLanternFog(this.floor, this.player, Math.ceil(this.effects.light + this.effects.map));
     this.history.push({ t: this.elapsed, floor: index, x: this.player.x, y: this.player.y });
@@ -62,6 +75,11 @@ export class Expedition {
     if (this.status !== 'playing' || this.moveCooldown > 0 || Math.abs(dx) + Math.abs(dy) !== 1) return false;
     const next = { x: this.player.x + dx, y: this.player.y + dy };
     if (!this.canEnter(next)) {
+      if (!this.wrongTurnUntil || this.elapsed >= this.wrongTurnUntil) {
+        this.penalty += 3;
+        this.wrongTurnUntil = this.elapsed + 2;
+        this.notify('wrong', 'WRONG TURN +3.0s');
+      }
       if (distance(next, this.floor.door) === 0) this.notify('hint', this.keys >= 2 ? 'Press E to unlock the sun gate.' : 'The sun gate needs both brass keys.');
       this.moveCooldown = 0.08;
       return false;
@@ -70,12 +88,15 @@ export class Expedition {
     this.player.y = next.y;
     this.lastDirection = [dx,dy];
     this.steps++;
+    this.oil = Math.max(0, this.oil - 0.45);
+    this.floor.trail.push({x:next.x,y:next.y});
+    if (this.floor.trail.length > 240) this.floor.trail.shift();
     this.floor.turn++;
     const trap = this.floor.traps.find(p => distance(p, next) === 0);
     const slow = trap?.kind === 'water' ? 1 + 0.6 * this.effects.water : trap?.kind === 'ice' ? 1 + 0.4 * this.effects.ice : 1;
     this.moveCooldown = 0.115 * this.effects.speed * slow;
     this.history.push({ t: this.elapsed, floor: this.floor.index, x: next.x, y: next.y });
-    revealLanternFog(this.floor, next, Math.ceil(this.effects.light + this.effects.map));
+    relight(this, this.lightRadius);
     this.collectItems();
     this.checkAchievements();
     if (distance(next, this.floor.exit) === 0) this.notify('hint', 'The stairway is open. Press E to descend.');
@@ -90,7 +111,8 @@ export class Expedition {
       this.metrics.treasures++;
       this.health = Math.min(this.maxHealth, this.health+40);
       this.pulseCooldown = 0;
-      this.notify('treasure', 'Hidden vault: 40 vitality and a fresh lantern burst.');
+      award(this, 500, 'HIDDEN VAULT', false);
+      this.notify('treasure', 'HIDDEN VAULT FOUND +500');
     }
     for (const item of this.floor.items) {
       if (item.taken || distance(item, this.player)) continue;
@@ -98,15 +120,22 @@ export class Expedition {
       if (item.type === 'key') {
         this.keys++;
         this.totalKeys++;
+        award(this, 150, 'BRASS KEY');
         this.notify('key', `${this.keys}/2 brass keys recovered.`);
       } else if (item.type === 'relic') {
         const relic = RELICS[item.relicId];
         this.relics.push(relic.id);
+        award(this, 225, 'RELIC RECOVERED');
         if (relic.effect === 'health') { this.maxHealth += relic.value; this.health = Math.min(this.maxHealth, this.health + 35); }
         else if (relic.effect === 'dawn') { this.effects.light += relic.value; this.health = this.maxHealth; }
         else if (['light', 'map', 'pulse', 'pulseHeal', 'vaultReach', 'tonic', 'stealth', 'sealHeal', 'grace'].includes(relic.effect)) this.effects[relic.effect] += relic.value;
         else this.effects[relic.effect] *= relic.value;
         this.notify('relic', `${relic.name}: ${relic.description}`);
+      } else if (item.type === 'oil') {
+        this.oil = Math.min(100, this.oil + 45);
+        this.metrics.oilFlasks++;
+        relight(this, this.lightRadius);
+        this.notify('oil', 'OIL FLASK / +45 LANTERN OIL');
       } else {
         this.health = Math.min(this.maxHealth, this.health + (item.type === 'tonic' ? 30+this.effects.tonic : 12));
         if (item.type === 'spark') this.pulseCooldown = Math.max(0, this.pulseCooldown - 3);
@@ -150,6 +179,8 @@ export class Expedition {
       return true;
     }
     if (distance(f.exit, this.player) === 0 && f.gateOpen) {
+      const seconds = this.time - this.floorStart;
+      award(this, 300 + Math.max(0, Math.floor(180 - seconds)) * 5, 'FLOOR CLEARED', false);
       this.log.push({ floor: f.index + 1, biome: f.biome.short, seconds: this.elapsed + this.penalty - this.floorStart, steps: this.steps - this.floorStartSteps, explored: Math.round(f.seen.size / (f.size * f.size) * 100), relics: this.relics.length, switchOn: f.switchOn });
       if (f.index >= this.lastFloor) {
         this.status = 'complete';
@@ -173,6 +204,7 @@ export class Expedition {
     for (const enemy of this.floor.enemies) if (distance(enemy, this.player) <= reach) { enemy.stunned = 4 * this.effects.stun;this.metrics.stuns++; }
     this.checkAchievements();
     revealLanternFog(this.floor, this.player, Math.ceil(this.effects.light + this.effects.map + 3));
+    relight(this, Math.ceil(this.effects.light + this.effects.map + 3));
     this.notify('pulse', 'Lantern burst: nearby hunters are stunned.');
     return true;
   }
@@ -253,8 +285,15 @@ export class Expedition {
         }
       }
       if (distance(enemy, this.player) === 0) this.damage(type.damage, `${type.name} struck your lantern. Space to repel it.`);
+      if (type.name === 'Light Eater' && !enemy.stunned) stealLight(this, enemy, 3);
     }
     if (f.index === 39) {
+      this.bossTheftClock += dt;
+      if (this.bossTheftClock >= 2.5 && !f.boss.sealed) {
+        this.bossTheftClock = 0;
+        stealLight(this, f.boss, 7, true);
+        this.oil = Math.max(0, this.oil - 4);
+      }
       f.bossPhase = Math.floor(this.elapsed / 5) % 3;
       if (f.bossPhase === 2 && f.seals.some(s => !s.active) && distance(this.player, f.boss) < 7) this.damage(22, 'The Lantern Eater exhales. Break its three seals.');
     }
@@ -264,6 +303,7 @@ export class Expedition {
     if (this.status !== 'playing') return;
     dt = Math.min(dt, 0.1);
     this.elapsed += dt;
+    this.theftVisual = Math.max(0, this.theftVisual - dt * .35);
     this.invincible = Math.max(0, this.invincible - dt);
     this.moveCooldown = Math.max(0, this.moveCooldown - dt);
     this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
@@ -302,21 +342,27 @@ export class Expedition {
   }
 
   get time() { return this.elapsed + this.penalty; }
+  get lightRadius() { return Math.ceil((this.effects.light + this.effects.map) * (this.oil > 0 ? 1 : .45)); }
+  useTool(id) { return useTool(this, id); }
   get medal() { const floors = this.log.length || this.lastFloor - this.firstFloor + 1; return this.time < floors * 150 && !this.deaths ? 'GOLD' : this.time < floors * 270 ? 'SILVER' : 'BRONZE'; }
   get exploration() { return Math.round(this.floor.seen.size / this.floor.size ** 2 * 100); }
 
   snapshot() {
-    const { random, seen, visited, ...floor } = this.floor;
+    const { random, seen, visited, forgotten, ...floor } = this.floor;
+    floor.forgotten = [...forgotten];
+    floor.v4 = Object.fromEntries(['tools','oil','score','combo','lastScoreAt','scorePopup','compassUntil','theftVisual','theftSource','nextTheftBanner','bossTheftClock','wrongTurnUntil'].map(k => [k,this[k]]));
     floor.runId = this.runId;
-    return { version: 2, pulseVisual:this.pulseVisual, pulseCooldown:this.pulseCooldown, metrics:this.metrics, achievements:this.achievements, lastDirection:this.lastDirection, seed: this.seed, mode: this.mode, firstFloor: this.firstFloor, lastFloor: this.lastFloor, elapsed: this.elapsed, penalty: this.penalty, steps: this.steps, deaths: this.deaths, totalKeys: this.totalKeys, relics: this.relics, log: this.log, history: this.history, effects: this.effects, maxHealth: this.maxHealth, health: this.health, keys: this.keys, floorStart: this.floorStart, floorStartSteps: this.floorStartSteps, player: this.player, status: this.status, floor: { ...floor, seen: [...seen], visited: [...visited] } };
+    return { version: 2, ...floor.v4, pulseVisual:this.pulseVisual, pulseCooldown:this.pulseCooldown, metrics:this.metrics, achievements:this.achievements, lastDirection:this.lastDirection, seed: this.seed, mode: this.mode, firstFloor: this.firstFloor, lastFloor: this.lastFloor, elapsed: this.elapsed, penalty: this.penalty, steps: this.steps, deaths: this.deaths, totalKeys: this.totalKeys, relics: this.relics, log: this.log, history: this.history, effects: this.effects, maxHealth: this.maxHealth, health: this.health, keys: this.keys, floorStart: this.floorStart, floorStartSteps: this.floorStartSteps, player: this.player, status: this.status, floor: { ...floor, seen: [...seen], visited: [...visited] } };
   }
 
   restore(saved) {
     if (saved.version !== 2 || !saved.floor?.grid || saved.floor.index < 0 || saved.floor.index > 39) return false;
     Object.assign(this, saved);
+    Object.assign(this, saved.floor.v4 || {});
     this.runId = saved.floor.runId;
     this.floor.seen = new Set(saved.floor.seen);
     this.floor.visited = new Set(saved.floor.visited);
+    this.floor.forgotten = new Set(saved.floor.forgotten || []);
     this.floor.name = FLOORS[this.floor.index].name;
     this.path = [];
     this.moveCooldown = 0;
