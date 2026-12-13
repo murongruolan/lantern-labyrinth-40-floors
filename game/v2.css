@@ -1,0 +1,105 @@
+/* Opaque, isolated surfaces keep world bloom and labels behind the UI. */
+:root { --ink: #fff0d5; --muted: #bdcdcf; --gold: #f5ce86; --line: #566775; font-size: 15px; }
+.topbar, footer { z-index: 3; background: #10202bf7; }
+.topbar { height: 111px; padding: 12px 23px; gap: 20px; }
+.identity { gap: 12px; min-width: 0; }
+.identity h1 { font-size: 21px; }
+.identity p { max-width: 685px; font-size: 11px; letter-spacing: .35px; line-height: 1.55; margin-top: 4px; }
+.eyebrow { font-size: 11px; }
+.run-counters { gap: 20px; flex-shrink: 0; }
+.run-counters span { font-size: 11px; letter-spacing: 1px; }
+.run-counters strong { font-weight: 700; }
+.left-rail, .right-rail { top: 132px; bottom: 107px; z-index: 2; overflow-anchor: none; }
+.left-rail { width: 190px; }
+.right-rail { width: 205px; }
+h3 { font-size: 12px; letter-spacing: 1.1px; }
+.chapter-label { font-size: 11px; letter-spacing: .8px; }
+.left-rail h2 { color: var(--accent); max-width: 190px; }
+.floor-name { font-size: 12px; }
+.left-rail h2 { margin-top: 8px; }
+.floor-name { margin-top: 6px; }
+.floor-pips { margin: 8px 0 12px; }
+.objective ol { margin: 9px 0 12px; }
+.objective li { font-size: 13px; gap: 7px; margin: 6px 0; }
+.vitality > div:first-child { font-size: 12px; }
+.health-track { height: 6px; margin: 8px 0; }
+.vitality p { font-size: 14px; line-height: 1.4; }
+.ability { padding: 10px 8px; margin: 10px 0 12px; }
+.ability b, .ability small { font-size: 11px; letter-spacing: .3px; }
+#relic-latest { font-size: 13px; }
+.text-button { font-size: 12px; }
+.section-title button { font-size: 12px; }
+#minimap { width: 202px; height: 202px; border-color: #91a7ae; }
+.map-caption { font-size: 11px; letter-spacing: .3px; }
+.legend { font-size: 10px; }
+.stat-row { font-size: 12px; line-height: 1.55; }
+.stat-row b { font-size: 12px; }
+.stat-row { margin: 4px 0; }
+.journey { margin-top: 12px; padding-top: 12px; }
+.journal { margin-top: 9px; }
+#event-log { max-height: 32px; overflow: auto; }
+.seed-label { font-size: 10px; }
+#event-log p { font-size: 12px; color: #d4dddb; }
+.utility-buttons button { font-size: 12px; }
+.biome-node span { font-size: 10px; }
+.biome-node small { font-size: 9px; }
+.controls { font-size: 11px; }
+.left-rail, .right-rail { background: #101e28; }
+#toast { font-size: 13px; background: #12232be8; padding: 7px 12px; border: 1px solid #526272; bottom: 120px; }
+#world-caption { top: auto; font-size: 12px; letter-spacing: 2px; bottom: 158px; }
+#threat-status { position: absolute; top: 129px; left: 50%; transform: translateX(-50%); z-index: 1; color: var(--accent); font: bold 12px Arial, sans-serif; letter-spacing: 2px; background: #0e1b26ed; border: 1px solid #556477; padding: 8px 16px; }
+#threat-status.pursuit { color: #ffd2ad; border-color: #ed9367; background: #532c25f5; }
+#world { transition: filter .22s; }
+#app[data-overlay="map-overlay"] #world, #app[data-overlay="finish-overlay"] #world { filter: brightness(.48) blur(2px); }
+#app[data-overlay="finish-overlay"] #threat-status, #app[data-overlay="finish-overlay"] #toast, #app[data-overlay="finish-overlay"] #world-caption { visibility: hidden; }
+#app[data-overlay="finish-overlay"] #relic-latest { display: none; }
+.overlay { z-index: 10; isolation: isolate; inset: 120px 240px 110px 225px; background: transparent; }
+.dialog, #finish-overlay .finish-dialog { background: #142533; border: 1px solid #a9bbc0; box-shadow: 0 22px 70px #000b, inset 0 0 0 5px #1c3343; opacity: 1; }
+.dialog h2 { color: #fff0ce; }
+.dialog p { color: #c7d8df; }
+.atlas-dialog { width: 100%; max-width: 700px; padding: 18px 22px; }
+#atlas { width: min(100%, 455px); max-height: 455px; margin: 12px auto; border: 1px solid #718998; box-shadow: 0 0 30px #6b9fc21c; image-rendering: pixelated; }
+.atlas-bottom { font-size: 12px; line-height: 1.5; gap: 14px; }
+.dialog-heading button { font-size: 12px; }
+#finish-overlay { align-items: center; background: transparent; }
+#finish-overlay .finish-dialog { padding: 24px; width: 100%; border-color: #edca86; background: linear-gradient(140deg, #263b50, #142432 60%, #263037); }
+.finish-dialog .dialog-heading { align-items: center; gap: 20px; }
+.finish-dialog .dialog-heading > div:first-child { flex: 1; }
+.finish-dialog h2 { max-width: 360px; font-size: 22px; line-height: 1.4; }
+.medal { flex: 0 0 112px; height: 120px; border: 0; padding: 84px 0 0; position: relative; text-align: center; color: #ffe5b0; font: bold 12px Arial, sans-serif; letter-spacing: 1px; }
+.medal::before { content: '\2726'; position: absolute; top: 0; left: 18px; width: 76px; height: 76px; display: grid; place-items: center; font-size: 22px; color: #fff6d7; border-radius: 50%; border: 5px double #fff0c3; background: radial-gradient(circle at 33% 25%, #ffe9a4, #a56929 75%); box-shadow: 0 0 32px #f4c97666, 0 5px 0 #684c2d; }
+.medal::after { content: ''; position: absolute; top: 62px; left: 33px; width: 47px; height: 28px; background: #b96c53; clip-path: polygon(0 0, 100% 0, 88% 100%, 50% 68%, 12% 100%); z-index: -1; }
+.medal[data-rank="silver"]::before { background: radial-gradient(circle at 33% 25%, #f2fbff, #849cba 75%); border-color: #e0f3ff; }
+.medal[data-rank="bronze"]::before { background: radial-gradient(circle at 33% 25%, #ffd2a3, #a3674e 75%); }
+#finish-overlay .finish-stats { padding: 15px 0; margin: 8px 0 18px; border-color: #7f8e94; }
+.finish-stats span { font-size: 11px; }
+.finish-stats b { font-size: 22px; font-weight: bold; }
+.finish-body { grid-template-columns: 1.2fr 1fr; gap: 22px; }
+#finish-overlay .floor-log { max-height: 134px; }
+.log-row { font-size: 11px; grid-template-columns: 23px 1fr 43px 35px; gap: 5px; padding: 7px 0; }
+.floor-log .log-row:first-child { position: sticky; top: 0; background: #1d3243; }
+#finish-overlay .finish-relics #finish-relics { max-height: 84px; font-size: 13px; line-height: 1.6; margin-bottom: 10px; }
+#finish-overlay .finish-relics p { font-size: 11px; line-height: 1.5; }
+#finish-overlay .finish-actions { margin-top: 18px; }
+.finish-actions button { font-size: 12px; }
+.codex-entry b { font-size: 16px; }
+.codex-entry p { font-size: 12px; }
+.start-dialog p { font-size: 14px; }
+.mode b { font-size: 11px; }
+.mode span { font-size: 11px; }
+.field-label, .chapter-picker button, .brief-controls { font-size: 11px; }
+@media (max-width: 1100px) {
+  .topbar { gap: 12px; padding: 12px 18px; }
+  .identity h1 { font-size: 17px; }
+  .identity p { font-size: 10px; max-width: 520px; }
+  .sigil { display: none; }
+  .run-counters { gap: 12px; }
+  .left-rail { width: 165px; }
+  .right-rail { width: 182px; }
+  #minimap { width: 180px; height: 180px; }
+  .overlay { inset: 119px 211px 112px 196px; }
+  .finish-dialog .dialog-heading { gap: 8px; }
+  #finish-overlay .finish-dialog { padding: 18px; }
+  .finish-body { gap: 12px; }
+  #atlas { max-height: 388px; width: auto; max-width: 100%; }
+}

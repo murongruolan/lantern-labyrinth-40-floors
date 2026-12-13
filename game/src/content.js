@@ -1,13 +1,14 @@
 export const TITLE = 'LABYRINTH OF A THOUSAND LANTERNS';
+export const SUBTITLE = 'Isometric Lantern Maze Crawler: 40 Procedural Floors, 8 Biomes, 12 Hunter Types, 24 Relics, Moving Walls, Boss Seals, Daily Seed & Ghost Races';
 export const BIOMES = [
   { name: 'The Verdant Archive', short: 'VERDANT', floor: '#28463f', wall: '#638176', side: '#344f48', accent: '#add4b1', hazard: 'Roots remember every footstep.', rule: 'GARDENS', loops: 7 },
-  { name: 'Emberglass Foundry', short: 'EMBERGLASS', floor: '#49352d', wall: '#98735b', side: '#554237', accent: '#efb675', hazard: 'Hot vents pulse every four seconds.', rule: 'VENTS', loops: 4 },
-  { name: 'The Drowned Athenaeum', short: 'DROWNED', floor: '#254552', wall: '#698998', side: '#304f61', accent: '#93d1de', hazard: 'Flooded corridors slow your passage.', rule: 'TIDES', loops: 8 },
-  { name: 'Amethyst Sepulchre', short: 'AMETHYST', floor: '#40394f', wall: '#8c7d9f', side: '#51445f', accent: '#c8b3e1', hazard: 'Crystal echoes draw the hunters.', rule: 'ECHOES', loops: 3 },
+  { name: 'Emberglass Foundry', short: 'EMBERGLASS', floor: '#713a2b', wall: '#d88955', side: '#914330', accent: '#ffbd70', hazard: 'Hot vents pulse every four seconds.', rule: 'VENTS', loops: 4 },
+  { name: 'The Drowned Athenaeum', short: 'DROWNED', floor: '#245b7a', wall: '#72b9d7', side: '#2c6a91', accent: '#7ce5ff', hazard: 'Flooded corridors slow your passage.', rule: 'TIDES', loops: 8 },
+  { name: 'Amethyst Sepulchre', short: 'AMETHYST', floor: '#533675', wall: '#b897e1', side: '#76549b', accent: '#d9afff', hazard: 'Crystal echoes draw the hunters.', rule: 'ECHOES', loops: 3 },
   { name: 'The Ivory Observatory', short: 'IVORY', floor: '#4b493b', wall: '#a3a089', side: '#62614e', accent: '#e0d6a5', hazard: 'Astral sentries see along corridors.', rule: 'SIGHTLINES', loops: 5 },
   { name: 'Rustwind Necropolis', short: 'RUSTWIND', floor: '#4b3436', wall: '#987b7b', side: '#614549', accent: '#d7a6a0', hazard: 'Unstable bridges punish hesitation.', rule: 'BRIDGES', loops: 10 },
   { name: 'The Frozen Meridian', short: 'MERIDIAN', floor: '#30464f', wall: '#8babb3', side: '#455f69', accent: '#b8e1e5', hazard: 'Frost makes long corridors treacherous.', rule: 'FROST', loops: 2 },
-  { name: 'The Eclipse Citadel', short: 'ECLIPSE', floor: '#3e3f3d', wall: '#878b7e', side: '#51544b', accent: '#ddd3a3', hazard: 'The Lantern Eater guards the final seal.', rule: 'ECLIPSE', loops: 6 },
+  { name: 'The Eclipse Citadel', short: 'ECLIPSE', floor: '#373354', wall: '#aaa0bf', side: '#615879', accent: '#ffe2a2', hazard: 'The Lantern Eater guards the final seal.', rule: 'ECLIPSE', loops: 6 },
 ];
 
 // Distinct cadences, senses, damage and routing rules drive twelve adversaries.
@@ -56,7 +57,7 @@ export const RELICS = [
 const patterns = ['The First Wick', 'Garden of Forking Paths', 'The Turning Lock', 'A Choir of Footsteps', 'Keeper of the Threshold'];
 export const FLOORS = Array.from({ length: 40 }, (_, index) => ({
   index, biome: Math.floor(index / 5), chapterFloor: index % 5,
-  name: patterns[index % 5], size: index < 10 ? 25 : index < 30 ? 27 : 29,
+  name: patterns[index % 5], size: 25 + Math.floor(index / 5) * 2,
   enemies: 4 + Math.floor(index / 5), keys: 2, seals: index === 39 ? 3 : 0,
   relic: index % 5 < 3 ? Math.floor(index / 5) * 3 + index % 5 : null,
 }));

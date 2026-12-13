@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BIOMES, FLOORS, ENEMIES, RELICS, distance, cellKey } from '../game/src/content.js';
+import { readFileSync } from 'node:fs';
+import { TITLE, SUBTITLE, BIOMES, FLOORS, ENEMIES, RELICS, distance, cellKey } from '../game/src/content.js';
 import { generateFloor, findPath, revealLanternFog } from '../game/src/maze.js';
 import { Expedition } from '../game/src/expedition.js';
 
@@ -10,6 +11,35 @@ test('advertised scale is real: 8 biomes, 40 floors, 12 enemies, 24 relics', () 
   assert.equal(ENEMIES.length, 12);
   assert.equal(RELICS.length, 24);
   assert.equal(new Set(FLOORS.filter(f => f.relic !== null).map(f => f.relic)).size, 24);
+});
+
+test('README title and in-game subtitle carry the same implemented feature counts', () => {
+  const firstLine = readFileSync(new URL('../README.md', import.meta.url), 'utf8').split(/\r?\n/)[0];
+  assert.equal(firstLine, `# ${TITLE} - ${SUBTITLE}`);
+  const html = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8').replaceAll('&amp;', '&');
+  assert.ok(html.includes(`<p id="game-subtitle">${SUBTITLE}</p>`));
+});
+
+test('each chapter is larger, ending in a connected 39x39 boss labyrinth', () => {
+  for (let chapter = 0; chapter < 8; chapter++) {
+    assert.equal(FLOORS[chapter * 5].size, 25 + chapter * 2);
+    assert.equal(FLOORS[chapter * 5 + 4].size, 25 + chapter * 2);
+  }
+  assert.ok(FLOORS[39].size ** 2 > FLOORS[0].size ** 2 * 2.4);
+  const game = new Expedition();
+  assert.equal(game.effects.light, 7);
+});
+
+test('chase indicators reflect actual hunter routing and lantern burst stuns them', () => {
+  const game = new Expedition();
+  game.reset('chase-visual', 'chapter', 1);
+  const hunter = game.floor.enemies.find(e => ENEMIES[e.type].rule === 'chase');
+  Object.assign(hunter, { x: 4, y: 3, clock: 2, stunned: 0 });
+  game.updateEnemies(.1);
+  assert.equal(hunter.alert, true);
+  assert.equal(distance(hunter, game.player), 0);
+  assert.ok(game.lanternPulse());
+  assert.ok(hunter.stunned > 0);
 });
 
 test('all 40 floors of three seeds have reachable keys, seals, exit and switch', () => {

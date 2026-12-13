@@ -37,7 +37,7 @@ export class IsometricLanternRenderer {
     this.tw = Math.min(availableWidth / (floor.size + 1) / 2, availableHeight / (floor.size + 1) / 1.12) * this.zoom;
     this.th = this.tw * 0.53;
     this.ox = this.width / 2 - 8;
-    this.oy = 167 + Math.max(0, availableHeight - floor.size * this.th * 2) * 0.27;
+    this.oy = 181 + Math.max(0, availableHeight - floor.size * this.th * 2) * 0.27;
   }
 
   point(x, y, z = 0) { return [this.ox + (x - y) * this.tw, this.oy + (x + y) * this.th - z]; }
@@ -75,12 +75,12 @@ export class IsometricLanternRenderer {
     c.fillStyle = '#101b20';
     c.fillRect(0, 0, this.width, this.height);
     const g = c.createRadialGradient(this.width / 2, this.height / 2, 20, this.width / 2, this.height / 2, this.width / 2);
-    g.addColorStop(0, '#243c3c');
-    g.addColorStop(0.65, '#14282d');
+    g.addColorStop(0, biome.side);
+    g.addColorStop(0.65, biome.floor + '66');
     g.addColorStop(1, '#101b20');
     c.fillStyle = g;
     c.fillRect(206, 97, this.width - 430, this.height - 198);
-    c.strokeStyle = '#69857813';
+    c.strokeStyle = biome.accent + '19';
     c.lineWidth = 1;
     for (let i = 0; i < 7; i++) {
       c.beginPath();
@@ -107,8 +107,8 @@ export class IsometricLanternRenderer {
     c.shadowOffsetY = 25;
     polygon(c, [p(-0.5, -0.5, -3), p(n + 0.5, -0.5, -3), p(n + 0.5, n + 0.5, -3), p(-0.5, n + 0.5, -3)], '#1a2827');
     c.restore();
-    polygon(c, [p(-0.5, n + 0.5, -3), p(n + 0.5, n + 0.5, -3), p(n + 0.5, n + 0.5, -28), p(-0.5, n + 0.5, -28)], '#283936', '#5b6b54');
-    polygon(c, [p(n + 0.5, -0.5, -3), p(n + 0.5, n + 0.5, -3), p(n + 0.5, n + 0.5, -28), p(n + 0.5, -0.5, -28)], '#1a2c2c', '#5b6b54');
+    polygon(c, [p(-0.5, n + 0.5, -3), p(n + 0.5, n + 0.5, -3), p(n + 0.5, n + 0.5, -28), p(-0.5, n + 0.5, -28)], f.biome.side, f.biome.accent);
+    polygon(c, [p(n + 0.5, -0.5, -3), p(n + 0.5, n + 0.5, -3), p(n + 0.5, n + 0.5, -28), p(n + 0.5, -0.5, -28)], f.biome.floor, f.biome.accent);
     for (let i = 1; i < n; i += 2) {
       const [x, y] = p(i, n + 0.5, -28);
       polygon(c, [[x - 6, y], [x + 4, y], [x + 1, y + 9 + i % 4 * 3]], '#243935');
@@ -123,7 +123,7 @@ export class IsometricLanternRenderer {
     const tower = boundary && (x + y) % 5 === 0;
     const height = tower ? this.tw * 1.8 : this.tw * (boundary ? 1.05 : 0.88);
     c.globalAlpha = brightness;
-    this.block(x + 0.025, y + 0.025, height, f.biome.wall, f.biome.side, '#223b39');
+    this.block(x + 0.025, y + 0.025, height, f.biome.wall, f.biome.side, f.biome.floor);
     if ((x * 13 + y * 7) % 4 === 0) {
       const [px, py] = this.point(x + 0.4, y + 0.5, height + 1);
       c.fillStyle = f.biome.accent;
@@ -132,7 +132,7 @@ export class IsometricLanternRenderer {
       c.fillRect(px + 2, py + 1, 3, 1);
     }
     if (tower) {
-      this.block(x + 0.18, y + 0.18, height + 3, '#8e9983', f.biome.side, '#344e48');
+      this.block(x + 0.18, y + 0.18, height + 3, f.biome.wall, f.biome.side, f.biome.floor);
       const [px, py] = this.point(x + 0.65, y + 0.65, height);
       c.fillStyle = '#cfc19b';
       c.fillRect(px - 1, py - 2, 2, 4);
@@ -152,7 +152,8 @@ export class IsometricLanternRenderer {
     const c = this.ctx;
     const [px, py] = this.point(x + 0.5, y + 0.5);
     const height = small ? 9 : 20;
-    this.glow(px, py - height, small ? 22 : 39, '#dfb86c44');
+    this.glow(px, py - height, small ? 34 : 58, '#ffbb6888');
+    this.glow(px, py - height, small ? 10 : 17, '#fff3b8c0');
     c.strokeStyle = '#7c7760';
     c.lineWidth = small ? 1 : 2;
     c.beginPath();c.moveTo(px, py);c.lineTo(px, py - height - 5);c.stroke();
@@ -181,9 +182,14 @@ export class IsometricLanternRenderer {
     const c = this.ctx;
     const type = ENEMIES[enemy.type];
     const [x, y] = this.point(enemy.x + 0.5, enemy.y + 0.5, 4);
+    c.save();c.translate(x, y);c.scale(1.18, 1.18);c.translate(-x, -y);
     const bob = Math.sin(time * 3 + enemy.x) * 2;
+    this.glow(x, y - 7, enemy.alert ? 29 : 19, enemy.stunned ? '#8ceaff77' : '#ff6e4d66');
+    c.strokeStyle = enemy.alert ? '#ffad7c' : type.color;
+    c.lineWidth = enemy.alert ? 2 : 1;
+    c.beginPath();c.ellipse(x, y + 2, 12, 6, 0, 0, Math.PI * 2);c.stroke();
     c.fillStyle = '#08131488';c.beginPath();c.ellipse(x, y + 4, 8, 4, 0, 0, Math.PI * 2);c.fill();
-    c.fillStyle = enemy.stunned ? '#b6d8d4' : type.color;
+    c.fillStyle = enemy.stunned ? '#b6d8d4' : enemy.alert ? '#f886a4' : type.color;
     const fill = c.fillStyle;
     if (type.shape === 'wraith') polygon(c, [[x - 6, y + 3 + bob], [x - 5, y - 9 + bob], [x, y - 15 + bob], [x + 6, y - 8 + bob], [x + 7, y + 4 + bob], [x + 2, y + 1 + bob], [x, y + 5 + bob]], fill);
     else if (type.shape === 'moth') {
@@ -197,8 +203,12 @@ export class IsometricLanternRenderer {
       c.strokeStyle = fill;c.lineWidth = 1.5;
       for (let i = -1; i <= 1; i++) { c.beginPath();c.moveTo(x + i * 5, y - 2);c.lineTo(x + i * 6 - 2, y + 6);c.stroke(); }
     }
-    c.fillStyle = '#251f28';c.fillRect(x - 3, y - 8 + (type.shape === 'wraith' ? bob : 0), 2, 2);c.fillRect(x + 2, y - 8 + (type.shape === 'wraith' ? bob : 0), 2, 2);
+    c.fillStyle = '#fff5c4';c.fillRect(x - 3, y - 8 + (type.shape === 'wraith' ? bob : 0), 2, 2);c.fillRect(x + 2, y - 8 + (type.shape === 'wraith' ? bob : 0), 2, 2);
     if (enemy.stunned) { c.strokeStyle = '#c9e9e2';c.beginPath();c.ellipse(x, y - 20, 8, 3, 0, 0, Math.PI * 2);c.stroke(); }
+    else if (enemy.alert) {
+      c.font = 'bold 14px Arial';c.textAlign = 'center';c.fillStyle = '#fff2bd';c.fillText('!', x, y - 24);
+    }
+    c.restore();
   }
 
   drawGate(f, time) {
@@ -216,9 +226,15 @@ export class IsometricLanternRenderer {
       c.fillStyle = '#eee0aa';c.fillRect(px - 3, py - 15, 6, 7);
     }
     const [ex, ey] = this.point(f.exit.x + 0.5, f.exit.y + 0.5, 2);
+    this.glow(ex, ey - 12, f.gateOpen ? 88 : 57, '#ffcf7b88');
+    c.save();
+    const beam = c.createLinearGradient(ex, ey - 90, ex, ey);
+    beam.addColorStop(0, '#ffe49b00');beam.addColorStop(1, '#ffe49b77');
+    polygon(c, [[ex - 22, ey - 90], [ex + 22, ey - 90], [ex + 7, ey], [ex - 7, ey]], beam);
+    c.restore();
     c.strokeStyle = '#e6d49b';c.lineWidth = 1;
     for (let i = 0; i < 4; i++) { c.beginPath();c.ellipse(ex, ey - i * 3, 11 - i, 5 - i * 0.5, 0, 0, Math.PI * 2);c.stroke(); }
-    c.font = '9px Arial';c.textAlign = 'center';c.fillStyle = '#f1dfac';
+    c.font = 'bold 11px Arial';c.textAlign = 'center';c.fillStyle = '#fff0c0';
     c.fillText(f.gateOpen ? 'EXIT / E' : 'LOCKED EXIT / 2 KEYS', ex, ey - 43);
     c.beginPath();c.moveTo(ex, ey - 38);c.lineTo(ex, ey - 26);c.stroke();
   }
@@ -242,10 +258,11 @@ export class IsometricLanternRenderer {
     c.fillStyle = '#d1b27e';c.beginPath();c.arc(x, y - 21, 5, 0, Math.PI * 2);c.fill();
     c.fillStyle = '#344640';c.beginPath();c.ellipse(x, y - 22, 6, 4, 0, 0, Math.PI * 2);c.fill();
     if (!ghost) {
-      this.glow(x + 10, y - 11, 82, '#f7cf8170');
+      this.glow(x + 10, y - 11, 120, '#ffcd8188');
+      this.glow(x + 10, y - 11, 24, '#fff4c8bb');
       c.strokeStyle = '#d2c8a2';c.lineWidth = 1;c.beginPath();c.moveTo(x + 3, y - 14);c.lineTo(x + 10, y - 11);c.stroke();
       c.fillStyle = '#fff0bd';c.fillRect(x + 8, y - 12, 5, 7);
-      c.font = '8px Arial';c.fillStyle = '#f3e7c6';c.textAlign = 'center';c.fillText('YOU', x, y - 34);
+      c.font = 'bold 10px Arial';c.fillStyle = '#fff5d7';c.textAlign = 'center';c.fillText('YOU', x, y - 36);
       if (game.pulseVisual) {
         c.strokeStyle = '#e5d492';c.globalAlpha = game.pulseVisual * 0.7;c.lineWidth = 2;c.beginPath();c.ellipse(x, y, (1 - game.pulseVisual) * this.tw * 10, (1 - game.pulseVisual) * this.th * 10, 0, 0, Math.PI * 2);c.stroke();
       }
@@ -257,10 +274,16 @@ export class IsometricLanternRenderer {
     this.resize();
     const f = game.floor;
     this.projection(f);
+    if (this.zoom > 1) {
+      const [px, py] = this.point(game.player.renderX + .5, game.player.renderY + .5);
+      this.ox += this.width / 2 - px;
+      this.oy += this.height * .48 - py;
+    }
     time = this.reducedMotion ? 0 : time;
     this.drawBackground(time, f.biome);
-    this.drawIsland(f);
     const c = this.ctx;
+    c.save();c.beginPath();c.rect(218, 165, this.width - 451, this.height - 272);c.clip();
+    this.drawIsland(f);
     const pathKeys = new Set(game.path.map(p => cellKey(p.x, p.y)));
     for (let sum = 0; sum <= (f.size - 1) * 2; sum++) {
       for (let x = Math.max(0, sum - f.size + 1); x < f.size && x <= sum; x++) {
@@ -268,11 +291,11 @@ export class IsometricLanternRenderer {
         const key = cellKey(x, y);
         const seen = f.seen.has(key);
         const d = Math.hypot(x - game.player.x, y - game.player.y);
-        const light = Math.max(0, 1 - d / (game.effects.light + 3));
-        const brightness = seen ? 0.69 + light * 0.31 : 0.42;
+        const light = Math.max(0, 1 - d / (game.effects.light + 5));
+        const brightness = seen ? 0.83 + light * 0.17 : 0.53;
         c.globalAlpha = brightness;
         this.diamond(x, y, 0, f.biome.floor, '#b6b79719');
-        if (f.visited.has(key)) this.diamond(x + 0.33, y + 0.33, 0.5, '#a2af7660');
+        if (f.visited.has(key)) this.diamond(x + 0.33, y + 0.33, 0.5, f.biome.accent + '70');
         if (f.grid[y][x]) this.drawWall(f, x, y, brightness, time);
         else {
           if (light > 0.1) this.diamond(x, y, 0.5, '#c6aa48' + Math.floor(light * 27).toString(16).padStart(2, '0'));
@@ -297,18 +320,20 @@ export class IsometricLanternRenderer {
               else if (item.type === 'relic') this.drawRelic(item, time);
               else this.drawLantern(x, y, time, true);
             }
-            for (const enemy of f.enemies.filter(e => e.x === x && e.y === y)) this.drawEnemy(enemy, time);
           }
           if (ghost && ghost.x === x && ghost.y === y) this.drawPlayer(game, time, ghost);
-          if (game.player.x === x && game.player.y === y) this.drawPlayer(game, time);
         }
         c.globalAlpha = 1;
       }
     }
+    // Floor-bound motes and emissive silhouettes stay readable above tall walls.
+    this.drawAtmosphere(f, time);
+    for (const enemy of f.enemies) if (f.seen.has(cellKey(enemy.x, enemy.y))) this.drawEnemy(enemy, time);
+    this.drawPlayer(game, time);
     if (distance(f.lever, game.player) < 7) {
       const label = (p, text, lift = 30) => {
         const [x, y] = this.point(p.x + 0.5, p.y + 0.5);
-        c.font = '8px Arial';c.textAlign = 'center';
+        c.font = 'bold 10px Arial';c.textAlign = 'center';
         const width = c.measureText(text).width + 12;
         c.fillStyle = '#101e22ed';c.fillRect(x - width / 2, y - lift - 11, width, 15);
         c.fillStyle = '#e9d298';c.fillText(text, x, y - lift);
@@ -317,7 +342,7 @@ export class IsometricLanternRenderer {
       label(f.lever, f.switchOn ? 'SWITCH / OPEN' : 'WALL SWITCH / E', 43);
       if (f.movingWall) {
         this.diamond(f.movingWall.x, f.movingWall.y, 1, '#dab86233', '#e2c583');
-        label(f.movingWall, f.switchOn ? 'WALL LOWERED' : 'TURNING WALL', f.switchOn ? 20 : 38);
+        label(f.movingWall, f.switchOn ? 'WALL LOWERED' : 'TURNING WALL', f.switchOn ? 52 : 38);
       }
       for (const item of f.items.filter(i=>i.type==='key'&&!i.taken&&f.seen.has(cellKey(i.x,i.y)))) label(item, 'BRASS KEY', 22);
     }
@@ -326,11 +351,31 @@ export class IsometricLanternRenderer {
     }
     if (f.index === 39) {
       const [bx, by] = this.point(f.exit.x + 0.5, f.exit.y + 0.5, 50);
-      this.glow(bx, by, 70, '#c2aa6655');
+      this.glow(bx, by, 100, '#d3a7ff66');
       polygon(c, [[bx, by - 25], [bx + 23, by], [bx, by + 30], [bx - 23, by]], '#151d21', '#d6be78');
       c.strokeStyle = '#d6be78';c.beginPath();c.ellipse(bx, by, 13, 6, 0, 0, Math.PI * 2);c.stroke();
-      c.fillStyle = '#e2cf9a';c.font = '9px Arial';c.textAlign = 'center';c.fillText('THE LANTERN EATER', bx, by - 36);
+      c.fillStyle = '#ffe4ad';c.font = 'bold 12px Arial';c.textAlign = 'center';c.fillText('THE LANTERN EATER', bx, by - 36);
     }
+    c.restore();
+  }
+
+  drawAtmosphere(f, time) {
+    const c = this.ctx;
+    const water = f.biome.short === 'DROWNED';
+    const ember = f.biome.short === 'EMBERGLASS';
+    const crystal = f.biome.short === 'AMETHYST';
+    for (let i = 0; i < f.lanterns.length * 3; i++) {
+      const lamp = f.lanterns[i % f.lanterns.length];
+      const phase = (time * (ember ? .35 : .18) + i * .317) % 1;
+      const [x, y] = this.point(lamp.x + .5, lamp.y + .5, 5 + phase * 45);
+      const drift = Math.sin(i * 1.7 + time) * 9;
+      c.globalAlpha = Math.sin(phase * Math.PI) * .7;
+      c.strokeStyle = f.biome.accent;c.fillStyle = ember ? '#ffd38a' : f.biome.accent;
+      if (water) { c.beginPath();c.arc(x + drift, y, 2 + phase * 2, 0, Math.PI * 2);c.stroke(); }
+      else if (crystal) polygon(c, [[x + drift, y - 4], [x + drift + 2, y], [x + drift, y + 4], [x + drift - 2, y]], f.biome.accent);
+      else c.fillRect(x + drift, y, 2, ember ? 4 : 2);
+    }
+    c.globalAlpha = 1;
   }
 
   canHighlight(game, p) { return game.floor.seen.has(cellKey(p.x, p.y)) && game.floor.grid[p.y]?.[p.x] === 0; }
@@ -344,7 +389,7 @@ export function drawExploredMap(canvas, game, full = false) {
   c.fillStyle = '#0b181d';c.fillRect(0, 0, canvas.width, canvas.height);
   for (let y = 0; y < f.size; y++) for (let x = 0; x < f.size; x++) {
     const seen = f.seen.has(cellKey(x, y));
-    c.fillStyle = !seen ? '#13252b' : f.grid[y][x] ? '#708579' : f.visited.has(cellKey(x, y)) ? '#9aa678' : '#354f4b';
+    c.fillStyle = !seen ? '#09131f' : f.grid[y][x] ? f.biome.wall : f.visited.has(cellKey(x, y)) ? '#ddbd77' : f.biome.floor;
     c.fillRect(pad + x * cell, pad + y * cell, Math.ceil(cell) - (full ? 1 : 0), Math.ceil(cell) - (full ? 1 : 0));
     if (!seen && full && (x + y) % 4 === 0) { c.fillStyle = '#304148';c.fillRect(pad + x * cell + cell / 2, pad + y * cell + cell / 2, 1, 1); }
   }
@@ -367,5 +412,5 @@ export function drawExploredMap(canvas, game, full = false) {
   const px = pad + (game.player.x + 0.5) * cell;
   const py = pad + (game.player.y + 0.5) * cell;
   c.beginPath();c.arc(px, py, cell * 1.1, 0, Math.PI * 2);c.stroke();
-  if (full) { c.font = '10px Arial';c.fillStyle = '#8da6a6';c.textAlign = 'left';c.fillText('N', 2, 10);c.textAlign = 'right';c.fillText('UNCHARTED = DARK', canvas.width - 12, 10); }
+  if (full) { c.font = 'bold 11px Arial';c.fillStyle = '#c7d8e1';c.textAlign = 'left';c.fillText('N', 2, 11);c.textAlign = 'right';c.fillText('UNCHARTED = DARK', canvas.width - 12, 11); }
 }

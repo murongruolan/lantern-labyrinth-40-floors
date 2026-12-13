@@ -2,7 +2,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { findPath } from '../game/src/maze.js';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, statSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = resolve(root, 'out/browser');
@@ -12,6 +13,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_EXECU
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 const report = { errors: [], externalRequests: [], failedRequests: [], floors: [], screenshots: [], input: 'Playwright keyboard and mouse only; read-only snapshot used for route planning', clock: 'Playwright simulated browser clock' };
+report.gameFiles = readdirSync(resolve(root, 'game'), { recursive: true }).filter(path => statSync(resolve(root, 'game', path)).isFile()).sort().map(path => ({ path: `game/${path.replaceAll('\\', '/')}`, sha256: createHash('sha256').update(readFileSync(resolve(root, 'game', path))).digest('hex') }));
 page.on('pageerror', error => report.errors.push(error.message));
 page.on('console', message => { if (message.type() === 'error') report.errors.push(message.text()); });
 page.on('request', request => { if (!request.url().startsWith(baseURL + '/') && !request.url().startsWith('data:')) report.externalRequests.push(request.url()); });
@@ -31,15 +33,44 @@ async function tick(ms=250) {
 }
 async function press(k) { await page.keyboard.press(k); await tick(); }
 async function shot(name) {
-  await tick(300);
-  await page.screenshot({ path: `${output}/screenshots/${name}.jpg`, type: 'jpeg', quality: 88 });
-  report.screenshots.push({ name, state: await state() });
+  // Let the throttled HUD observe the same AI state as the rendered cover.
+  if (name.startsWith('01')) await tick(160);
+  const capture = await state();
+  const expectedBiome = { '01-lantern-and-hunters': 'EMBERGLASS', '02-living-atlas': 'DROWNED', '03-turning-wall-and-sun-gate': 'AMETHYST', '04-expedition-complete': 'ECLIPSE' }[name];
+  if (capture.floor.biome.short !== expectedBiome) throw new Error(`Wrong screenshot biome: ${name}`);
+  if (name.startsWith('01')) {
+    const visible = capture.floor.enemies.filter(e => capture.floor.seen.includes(key(e)));
+    if (visible.length < 3 || !visible.some(e => e.alert && !e.stunned)) return false;
+    if (!(await page.locator('#threat-status').textContent()).includes('IN PURSUIT')) return false;
+  }
+  if (name.startsWith('02') && (capture.floor.seen.length / capture.floor.size ** 2 < .42 || capture.floor.seen.length / capture.floor.size ** 2 > .65)) throw new Error('Atlas needs a genuinely half-charted floor');
+  if (name.startsWith('03') && (!capture.floor.switchOn || !capture.floor.items.some(i => i.type === 'key' && !i.taken))) throw new Error('Puzzle shot needs an operated wall and uncollected key');
+  const path = `${output}/screenshots/${name}.jpg`;
+  await page.screenshot({ path, type: 'jpeg', quality: 88, animations: 'disabled' });
+  const bytes = statSync(path).size;
+  if (bytes > 262144) throw new Error(`Screenshot exceeds kit cap: ${name}: ${bytes}`);
+  const surface = await page.evaluate(() => {
+    const id = window.lanternAtlas.overlay();
+    return id ? { id, opacity: getComputedStyle(document.getElementById(id)).opacity, background: getComputedStyle(document.querySelector(`#${id} .dialog`)).background, worldFilter: getComputedStyle(document.getElementById('world')).filter } : null;
+  });
+  if (surface && surface.opacity !== '1') throw new Error('Overlay captured before becoming opaque');
+  report.screenshots.push({ name, bytes, surface, state: capture });
   console.log('SHOT', name);
 }
 async function walk(target) {
   let n = 0;
   while (n++ < 1200) {
     const s = await state();
+    if (s.floor.index === 5 && !report.screenshots.some(shot => shot.name === '01-lantern-and-hunters')) {
+      const visible = s.floor.enemies.filter(e => s.floor.seen.includes(key(e)));
+      if (visible.length >= 3 && visible.some(e => e.alert && !e.stunned)) await shot('01-lantern-and-hunters');
+    }
+    if (s.floor.index === 10 && !report.screenshots.some(shot => shot.name === '02-living-atlas')) {
+      const explored = s.floor.seen.length / s.floor.size ** 2;
+      if (explored >= .42 && explored <= .65) {
+        await press('m'); await shot('02-living-atlas'); await press('m');
+      }
+    }
     if (!distance(s.player,target)) return;
     const route = findPath(s.floor,s.player,target,p => s.floor.gateOpen || distance(p,s.floor.door)!==0);
     if (!route.length) throw new Error(`No route to ${key(target)}`);
@@ -70,16 +101,21 @@ try {
       await tick(600);
       report.mousePathWorked=distance((await state()).player,before.player)>0;
     }
+    if (floor === 15) {
+      await walk(s.floor.lever); await press('e');
+      await press('z'); await shot('03-turning-wall-and-sun-gate'); await press('z');
+    }
     for (const item of s.floor.items.filter(i=>i.type==='relic')) await walk(item);
     s=await state();
-    if (floor===0) {
-      // A genuinely explored atlas, taken before completing the key objective.
-      for (const enemy of s.floor.enemies.slice(0,1)) await walk(enemy);
-      await shot('01-lantern-and-hunters');
-      await press('m'); await shot('02-living-atlas'); await press('m');
-      await walk(s.floor.lever); await press('e');
-      await shot('03-turning-wall-and-sun-gate');
-    } else { await walk(s.floor.lever); await press('e'); }
+    if (floor !== 15) { await walk(s.floor.lever); await press('e'); }
+    if (floor === 5 && !report.screenshots.some(shot => shot.name === '01-lantern-and-hunters')) {
+      // Explore through actual input until three hunters have been sighted.
+      for (let i = 0; i < 5 && !report.screenshots.some(shot => shot.name === '01-lantern-and-hunters'); i++) {
+        s = await state(); await walk(s.floor.enemies[i]);
+      }
+      if (!report.screenshots.some(shot => shot.name === '01-lantern-and-hunters')) throw new Error('No genuine three-hunter chase captured');
+    }
+    if (floor === 10 && !report.screenshots.some(shot => shot.name === '02-living-atlas')) throw new Error('Half-explored Drowned atlas was not captured');
     s=await state();
     for (const item of s.floor.items.filter(i=>i.type==='key'&&!i.taken)) await walk(item);
     s=await state();
@@ -98,6 +134,7 @@ try {
   if (final.status!=='complete' || final.log.length!==40 || final.relics.length!==24) throw new Error('Full campaign did not complete');
   report.final={ status: final.status, elapsed: final.elapsed, penalty: final.penalty, steps:final.steps, deaths:final.deaths, totalKeys:final.totalKeys, relics:final.relics, log:final.log };
   await shot('04-expedition-complete');
+  if (report.screenshots.length !== 4) throw new Error('Four distinct screenshots required');
   await page.click('#again-button'); await tick(300);
   report.ghostLoaded=(await page.locator('#journey-stats').textContent()).includes('RACING');
   if (!report.ghostLoaded) throw new Error('Personal-best ghost did not load');

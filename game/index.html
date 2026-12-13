@@ -8,12 +8,13 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="v2.css">
 </head>
 <body>
   <div id="app">
     <canvas id="world" aria-label="Isometric lantern-lit maze. Use WASD or arrow keys to move; E to interact; Space to repel enemies." tabindex="0"></canvas>
     <header class="topbar">
-      <div class="identity"><svg class="sigil" viewBox="0 0 44 50" aria-hidden="true"><path d="M22 2 39 12v23L22 48 5 35V12Z M22 9v32 M11 15l22 20 M33 15 11 35"/><path d="M17 18h10v14H17z"/></svg><div><span class="eyebrow">AN ATLAS OF LOST LIGHT</span><h1>LABYRINTH OF A THOUSAND LANTERNS</h1><p>8 BIOMES <i>/</i> 40 FLOORS <i>/</i> 12 HUNTERS <i>/</i> 24 RELICS</p></div></div>
+      <div class="identity"><svg class="sigil" viewBox="0 0 44 50" aria-hidden="true"><path d="M22 2 39 12v23L22 48 5 35V12Z M22 9v32 M11 15l22 20 M33 15 11 35"/><path d="M17 18h10v14H17z"/></svg><div><span class="eyebrow">AN ATLAS OF LOST LIGHT</span><h1>LABYRINTH OF A THOUSAND LANTERNS</h1><p id="game-subtitle">Isometric Lantern Maze Crawler: 40 Procedural Floors, 8 Biomes, 12 Hunter Types, 24 Relics, Moving Walls, Boss Seals, Daily Seed &amp; Ghost Races</p></div></div>
       <div class="run-counters" aria-label="Run counters">
         <div><span>RUN TIME</span><strong id="timer">00:00.0</strong></div>
         <div><span>STEPS</span><strong id="steps">0000</strong></div>
@@ -41,11 +42,12 @@
       <div class="utility-buttons"><button id="sound-button" aria-pressed="false">Sound off</button><button id="pause-button">Pause</button></div>
     </aside>
 
+    <div id="threat-status" role="status">25 x 25 / VERDANT</div>
     <div id="world-caption"><span class="diamond"></span><span id="world-subtitle">THE FIRST WICK</span><span class="diamond"></span></div>
     <div id="toast" role="status">Find two brass keys. Carry the light to the sun gate.</div>
     <footer>
       <div id="biome-strip" class="biome-strip"></div>
-      <div class="controls"><span><kbd>WASD</kbd> / <kbd>&#8593;&#8592;&#8595;&#8594;</kbd> Move</span><span><kbd>E</kbd> Interact</span><span><kbd>SPACE</kbd> Burst</span><span><kbd>M</kbd> Atlas</span><span>Click a revealed tile to walk</span><button id="new-button">New expedition</button></div>
+      <div class="controls"><span><kbd>WASD</kbd> / <kbd>&#8593;&#8592;&#8595;&#8594;</kbd> Move</span><span><kbd>E</kbd> Interact</span><span><kbd>SPACE</kbd> Burst</span><span><kbd>M</kbd> Atlas</span><span><kbd>Z</kbd> Focus view</span><span>Click a revealed tile to walk</span><button id="new-button">New expedition</button></div>
     </footer>
 
     <section id="start-panel" class="overlay open" role="dialog" aria-modal="true" aria-labelledby="start-title">
@@ -63,7 +65,7 @@
     <section id="map-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="atlas-title"><div class="dialog atlas-dialog"><div class="dialog-heading"><div><span class="eyebrow">REVEALED BY YOUR LANTERN</span><h2 id="atlas-title">The Cartographer's Atlas</h2></div><button data-close="map-overlay">Close <kbd>M</kbd></button></div><canvas id="atlas" width="500" height="500" aria-label="Full explored map with uncharted fog"></canvas><div class="atlas-bottom"><span id="atlas-explored"></span><span>Amber &#9671; exit - brass + key - pink hunter</span></div></div></section>
     <section id="codex-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="codex-title"><div class="dialog codex-dialog"><div class="dialog-heading"><div><span class="eyebrow">THE LANTERNKEEPER'S NOTES</span><h2 id="codex-title">Hunters & Relics</h2></div><button data-close="codex-overlay">Close <kbd>J</kbd></button></div><div id="codex-content" class="codex-content"></div></div></section>
     <section id="pause-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="dialog pause-dialog"><span class="eyebrow">THE FLAME IS STILL</span><h2 id="pause-title">Expedition paused</h2><p>Your timer and every hunter wait with you.</p><button id="continue-button" class="primary">Continue the journey</button><button id="save-button">Save & return to camp</button></div></section>
-    <section id="finish-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="finish-title"><div class="dialog finish-dialog"><div class="dialog-heading"><div><span class="eyebrow">EXPEDITION COMPLETE</span><h2 id="finish-title">The light found its way home.</h2></div><div id="medal" class="medal">GOLD</div></div><div id="finish-stats" class="finish-stats"></div><div class="finish-body"><div><h3>FLOOR-BY-FLOOR CHRONICLE</h3><div id="floor-log" class="floor-log"></div></div><div class="finish-relics"><h3>RELICS BROUGHT HOME</h3><div id="finish-relics"></div><p id="ghost-summary"></p><p>Rekindling costs 15 seconds. Gold: under 2:30 per floor, without a death.</p></div></div><div class="finish-actions"><button id="again-button" class="primary">Race your ghost</button><button id="camp-button">Return to camp</button><button id="review-map-button">Review final atlas</button></div></div></section>
+    <section id="finish-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="finish-title"><div class="dialog finish-dialog"><div class="dialog-heading"><div><span id="finish-context" class="eyebrow">EXPEDITION COMPLETE</span><h2 id="finish-title">The light found its way home.</h2></div><div id="medal" class="medal">GOLD</div></div><div id="finish-stats" class="finish-stats"></div><div class="finish-body"><div><h3>FLOOR-BY-FLOOR CHRONICLE</h3><div id="floor-log" class="floor-log"></div></div><div class="finish-relics"><h3>RELICS BROUGHT HOME</h3><div id="finish-relics"></div><p id="ghost-summary"></p><p>Rekindling costs 15 seconds. Gold: under 2:30 per floor, without a death.</p></div></div><div class="finish-actions"><button id="again-button" class="primary">Race your ghost</button><button id="camp-button">Return to camp</button><button id="review-map-button">Review final atlas</button></div></div></section>
   </div>
   <script type="module" src="src/main.js"></script>
 </body>

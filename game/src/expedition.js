@@ -23,7 +23,7 @@ export class Expedition {
     this.log = [];
     this.history = [];
     this.path = [];
-    this.effects = { light: 5, map: 0, armor: 1, speed: 1, fire: 1, water: 1, bridge: 1, ice: 1, cooldown: 1, pulse: 0, stun: 1 };
+    this.effects = { light: 7, map: 0, armor: 1, speed: 1, fire: 1, water: 1, bridge: 1, ice: 1, cooldown: 1, pulse: 0, stun: 1 };
     this.maxHealth = 100;
     this.health = 100;
     this.pulseCooldown = 0;
@@ -186,11 +186,12 @@ export class Expedition {
         if (type.rule === 'chase' && d < type.sense) target = this.player;
         if (type.rule === 'line' && d < type.sense && inLine) target = this.player;
         if (type.rule === 'ambush') {
-          if (d > type.sense) continue;
+          if (d > type.sense) { enemy.alert = false;continue; }
           target = this.player;
         }
         if (type.rule === 'trail' && d < type.sense) target = this.history[Math.max(0, this.history.length - 5)] || this.player;
         if (type.rule === 'orbit') target = d < 2 ? enemy.home : d < type.sense ? this.player : enemy.patrol;
+        enemy.alert = target === this.player || type.rule === 'trail' && d < type.sense;
         if (type.rule === 'flee' && d < type.sense) {
           const escapes = DIRECTIONS.map(([dx, dy]) => ({ x: enemy.x + dx, y: enemy.y + dy })).filter(p => this.canEnter(p));
           escapes.sort((a, b) => distance(b, this.player) - distance(a, this.player));

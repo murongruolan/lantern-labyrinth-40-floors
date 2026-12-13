@@ -1,4 +1,4 @@
-# LABYRINTH OF A THOUSAND LANTERNS - 8 Biomes, 40 Floors, 12 Hunters, 24 Relics
+# LABYRINTH OF A THOUSAND LANTERNS - Isometric Lantern Maze Crawler: 40 Procedural Floors, 8 Biomes, 12 Hunter Types, 24 Relics, Moving Walls, Boss Seals, Daily Seed & Ghost Races
 
 [![make.fun](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 [![Rank](https://make.fun/badge/best-maze-game-20261212-1200/murongruolan/lantern-labyrinth-40-floors/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
@@ -25,6 +25,7 @@ Open `http://127.0.0.1:8080`. Alternatively, serve `game/` with any static HTTP 
 | Space | Lantern burst: stun nearby hunters and temporarily reveal a wider area |
 | M | Open/close the explored atlas; the run pauses |
 | J | Field guide: all hunter behaviors and relic effects |
+| Z | Toggle full-maze overview / 135% player-centered focus camera |
 | Escape | Pause/back |
 | Click a revealed floor tile | Walk the shortest known path; unknown corridors require exploration |
 | Sound button | Enable/disable synthesized audio |
@@ -34,7 +35,7 @@ Choose a five-floor **Chapter Expedition** in any biome, the full forty-floor **
 ## What is actually here
 
 - **8 biomes**, each covering five consecutive floors: Verdant Archive, Emberglass Foundry, Drowned Athenaeum, Amethyst Sepulchre, Ivory Observatory, Rustwind Necropolis, Frozen Meridian, and Eclipse Citadel.
-- **40 procedural floor specifications**, not forty hand-drawn maps: seeded spanning-tree mazes, biome-specific loop density and palette, 25x25 / 27x27 / 29x29 grids, increasing populations, and deliberately placed keys, switches, shortcuts and exit gates. There are five recurring floor themes per biome.
+- **40 procedural floor specifications**, not forty hand-drawn maps: seeded spanning-tree mazes, biome-specific loop density and palette, eight growing grid sizes from **25x25 to 39x39** (25, 27, 29, 31, 33, 35, 37, 39), increasing populations, and deliberately placed keys, switches, shortcuts and exit gates. The final labyrinth has **2.43x the tile area** of the first. There are five recurring floor themes per biome.
 - **12 hunter types**, with different cadence, damage, sensing radius and patrol/chase/line/ambush/orbit/trail/flee behavior. Between 4 and 11 hunters populate a floor. Their names, silhouettes and rules are listed in the field guide.
 - **24 collectible relics**, three per biome, with real stacking effects on light, exploration, vitality, movement, damage resistance or lantern burst. The campaign can recover all 24.
 - **80 brass keys** across the forty-floor campaign; each gate needs both keys from its own floor. Every floor has an E-operated switch that lowers a wall and opens a shortcut.
@@ -44,6 +45,12 @@ Choose a five-floor **Chapter Expedition** in any biome, the full forty-floor **
 - Personal-best route recording and translucent **speed-run ghost** replay for the same seed, mode and starting chapter. Save/resume, sound toggle, keyboard focus states and reduced-motion support.
 
 The title's thousand lanterns is the expedition's story, not a claim of one thousand distinct models or authored levels.
+
+## v2: a brighter, deeper descent
+
+Solid atlas and victory surfaces isolate text from the dimmed, blurred world behind them. The living atlas is a large, high-contrast biome-colored map; victory brings a luminous medal, all five run counters, and a scrollable forty-floor chronicle. HUD body text is approximately 25% larger than v1, while counters remain bold and legible at 1280x800.
+
+Each successive chapter adds two tiles to both maze dimensions. A seven-tile starting lantern radius, layered light bloom, luminous exit stairs, warm Emberglass embers, Drowned bubbles, Amethyst crystal motes and Verdant spores distinguish the environments. Readable hunter silhouettes and pursuit markers reflect actual AI chase decisions, not scripted screenshot props. The Z focus camera offers a closer view without replacing the full-maze overview or explored minimap.
 
 ## Source map
 
@@ -55,7 +62,7 @@ The title's thousand lanterns is the expedition's story, not a claim of one thou
 | `game/src/renderer.js` | Original isometric stone diorama, lantern lighting, entities and map rendering |
 | `game/src/main.js` | Input, UI, dialogs, daily seed, local saves, ghost playback and game loop |
 | `game/src/sound.js` | Original WebAudio oscillator effects |
-| `game/index.html`, `game/style.css`, `game/layout.css` | Accessible controls and complete dashboard |
+| `game/index.html`, `game/style.css`, `game/layout.css`, `game/v2.css` | Accessible controls, opaque dialogs and readable dashboard |
 | `main.ts` | Official output packager and deterministic `buildDossier` call |
 | `vendor/makefun-game.ts` | Unmodified official competition helper |
 | `tests/maze.test.mjs` | Content, reachability, determinism, complete campaign and state tests |
@@ -86,7 +93,7 @@ node main.ts
 
 The output contains `game/`, four browser-rendered `screenshots/`, and the official `dossier.json`. Without that variable the official `/output` path is used. Repeated packaging of the same sources produces the same dossier bytes.
 
-The four screenshots are unedited 1280x800 Chrome captures: lantern-lit exploration with hunters; a partly explored atlas; an actual wall-switch/key/gate puzzle; and a real run's medal, counters and floor-by-floor chronicle. All retain the HUD and minimap. Their provenance and browser results accompany the version handoff.
+The four screenshots are unedited 1280x800 Chrome captures from one forty-floor campaign: **Emberglass** exploration with at least three visible hunters and a genuine chase; a half-explored **Drowned** atlas; an **Amethyst** wall-switch/key/gate puzzle in the focus camera; and the **Eclipse** boss floor's real victory medal, counters and floor-by-floor chronicle. All retain the HUD and minimap. Captures finish CSS dialog transitions before recording, without post-processing images. Their provenance and browser results accompany the version handoff.
 
 ## Provenance and license
 

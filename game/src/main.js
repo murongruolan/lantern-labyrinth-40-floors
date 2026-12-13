@@ -1,4 +1,4 @@
-import { BIOMES, ENEMIES, RELICS, cellKey } from './content.js';
+import { TITLE, SUBTITLE, BIOMES, ENEMIES, RELICS, cellKey } from './content.js';
 import { Expedition } from './expedition.js';
 import { IsometricLanternRenderer, drawExploredMap } from './renderer.js';
 import { LanternSound } from './sound.js';
@@ -59,11 +59,14 @@ function setOverlay(id) {
   } else if (lastFocus && lastFocus !== document.body) lastFocus.focus({ preventScroll: true });
   else $('world').focus({ preventScroll: true });
   activeOverlay = id;
+  $('app').dataset.overlay = id || '';
 }
 
 function updateFloorUI() {
   const f = game.floor;
+  document.querySelectorAll('.left-rail,.right-rail').forEach(rail => { rail.scrollTop = 0; });
   document.documentElement.style.setProperty('--accent', f.biome.accent);
+  $('app').dataset.biome = f.biome.short.toLowerCase();
   $('chapter-number').textContent = `CHAPTER ${['I','II','III','IV','V','VI','VII','VIII'][f.biome === undefined ? 0 : Math.floor(f.index / 5)]} / VIII`;
   $('biome-name').textContent = f.biome.name;
   $('floor-name').textContent = `${String(f.index + 1).padStart(2, '0')} / 40 - ${f.name}`;
@@ -85,16 +88,19 @@ function updateHUD() {
   $('pulse-label').textContent = game.pulseCooldown > 0 ? `${game.pulseCooldown.toFixed(1)}s - recharging` : 'SPACE - repel hunters';
   $('pulse-button').disabled = game.pulseCooldown > 0 || game.status !== 'playing';
   $('explored').textContent = `${game.exploration}% CHARTED`;
+  const alerted = f.enemies.filter(e => e.alert && !e.stunned && f.seen.has(cellKey(e.x, e.y)));
+  $('threat-status').textContent = alerted.length ? `${alerted.length} HUNTER${alerted.length > 1 ? 'S' : ''} IN PURSUIT` : `${f.size} x ${f.size} / ${f.biome.short}`;
+  $('threat-status').classList.toggle('pursuit', alerted.length > 0);
   $('relic-count').textContent = `${game.relics.length} / 24`;
   $('relic-slots').innerHTML = RELICS.map(relic => `<span class="${game.relics.includes(relic.id) ? 'owned' : ''}" title="${relic.name}: ${relic.description}">${game.relics.includes(relic.id) ? '&#9670;' : '&#183;'}</span>`).join('');
   $('relic-latest').textContent = game.relics.length ? RELICS[game.relics.at(-1)].name : 'Every relic changes the journey.';
   const seals = f.seals.length ? `<li class="${f.seals.every(s => s.active) ? 'done' : ''}">Rekindle ${f.seals.filter(s => s.active).length}/3 seals</li>` : '';
-  $('objectives').innerHTML = `<li class="${game.keys >= 2 ? 'done' : ''}">Recover both keys (${game.keys}/2)</li><li class="${f.switchOn ? 'done' : ''}">Turn the wall switch <kbd>E</kbd></li>${seals}<li class="${f.gateOpen ? 'done' : ''}">Unlock the sun gate <kbd>E</kbd></li><li>Find the exit stairway</li>`;
+  $('objectives').innerHTML = `<li class="${game.keys >= 2 ? 'done' : ''}">Recover both keys (${game.keys}/2)</li><li class="${f.switchOn ? 'done' : ''}">Turn the wall switch <kbd>E</kbd></li>${seals}<li class="${f.gateOpen ? 'done' : ''}">Unlock the sun gate <kbd>E</kbd></li><li class="${game.status === 'complete' ? 'done' : ''}">Find the exit stairway</li>`;
   $('journey-stats').innerHTML = `<div class="stat-row"><span>${game.mode === 'campaign' ? 'Grand descent' : game.mode === 'daily' ? 'Daily lantern' : 'Chapter expedition'}</span><b>${game.log.length} / ${game.lastFloor - game.firstFloor + 1}</b></div><div class="stat-row"><span>Hunters on this floor</span><b>${f.enemies.length}</b></div><div class="stat-row"><span>Rekindling penalty</span><b>+${game.penalty}s</b></div><div class="stat-row"><span>Speed-run ghost</span><b>${ghost ? 'RACING' : 'First journey'}</b></div>`;
   drawExploredMap($('minimap'), game);
   if (activeOverlay === 'map-overlay') {
     drawExploredMap($('atlas'), game, true);
-    $('atlas-explored').textContent = `FLOOR ${f.index + 1} - ${game.exploration}% CHARTED`;
+    $('atlas-explored').textContent = `FLOOR ${f.index + 1} / ${f.size} x ${f.size} / ${game.exploration}% CHARTED`;
   }
   $('toast').style.opacity = performance.now() / 1000 < toastUntil ? '1' : '.45';
 }
@@ -125,13 +131,16 @@ function finishExpedition() {
   const saved = best ? writeStorage(ghostKey(), { time: game.time, history: game.history }) : true;
   try { localStorage.removeItem('lantern-save'); } catch { /* Private browsing still supports a complete unsaved run. */ }
   $('finish-title').textContent = game.lastFloor === 39 && game.mode === 'campaign' ? 'All forty floors. A thousand lights restored.' : 'The light found its way home.';
+  $('finish-context').textContent = game.lastFloor === 39 ? `${game.log.length} FLOORS CLEARED / LANTERN EATER SEALED` : 'EXPEDITION COMPLETE';
   $('medal').textContent = `${game.medal} MEDAL`;
+  $('medal').dataset.rank = game.medal.toLowerCase();
   $('finish-stats').innerHTML = [['RUN TIME', timeText(game.time, true)], ['STEPS', String(game.steps)], ['RELICS', `${game.relics.length} / 24`], ['KEYS', String(game.totalKeys)], ['DEATHS', String(game.deaths)]].map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join('');
   $('floor-log').innerHTML = `<div class="log-row"><span>FLR</span><span>BIOME / CHARTED</span><span>TIME</span><span>STEPS</span></div>` + game.log.map(row => `<div class="log-row"><b>${String(row.floor).padStart(2, '0')}</b><span>${row.biome} / ${row.explored}%</span><span>${timeText(row.seconds)}</span><span>${row.steps}</span></div>`).join('');
   $('finish-relics').textContent = game.relics.length ? game.relics.map(id => RELICS[id].name).join(' / ') : 'No relics recovered. A lighter pack, a harder journey.';
   $('ghost-summary').textContent = !saved ? 'Storage unavailable. This run remains visible until you leave.' : best ? 'Personal best. Your route is saved locally as a ghost for the next descent.' : `Personal best: ${timeText(previous.time)}. Your earlier ghost still holds the record.`;
   setOverlay('finish-overlay');
   updateHUD();
+  $('floor-log').scrollTop = $('floor-log').scrollHeight;
 }
 
 function openCodex() {
@@ -210,6 +219,7 @@ addEventListener('keydown', event => {
   if (activeOverlay) return;
   if (keys[event.key]) { held.add(event.key);game.path = [];game.move(...keys[event.key]); }
   if (event.key.toLowerCase() === 'e') game.interact();
+  if (event.key.toLowerCase() === 'z') renderer.zoom = renderer.zoom === 1 ? 1.35 : 1;
   if (event.code === 'Space') game.lanternPulse();
 });
 addEventListener('keyup', event => held.delete(event.key));
@@ -249,6 +259,9 @@ function animationFrame(now) {
   requestAnimationFrame(animationFrame);
 }
 
+$('game-subtitle').textContent = SUBTITLE;
+$('game-subtitle').title = `${TITLE} - ${SUBTITLE}`;
+document.title = `${TITLE} - ${SUBTITLE}`;
 updateFloorUI();
 updateHUD();
 requestAnimationFrame(animationFrame);
