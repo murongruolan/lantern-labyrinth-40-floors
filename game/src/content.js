@@ -50,7 +50,7 @@ export const RELICS = [
   ['Hoarfrost Ring', 'Frost slowdown reduced by 50%.', 'ice', 0.5],
   ['Eclipse Sigil', 'Enemy damage reduced by 12%.', 'armor', 0.88],
   ['Last Wick', 'Stuns from your pulse last 30% longer.', 'stun', 1.3],
-  ['Thousandth Lantern', 'Restore 35 vitality; lantern radius +2.', 'dawn', 2],
+  ['Thousandth Lantern', 'Restore all vitality; lantern radius +2.', 'dawn', 2],
 ].map(([name, description, effect, value], id) => ({ id, name, description, effect, value }));
 
 const patterns = ['The First Wick', 'Garden of Forking Paths', 'The Turning Lock', 'A Choir of Footsteps', 'Keeper of the Threshold'];

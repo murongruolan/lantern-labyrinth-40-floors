@@ -1,5 +1,12 @@
 /* Keep the complete dashboard visible on the competition's 1280x800 frame. */
 .left-rail, .right-rail { overflow-y: auto; scrollbar-width: thin; }
+#finish-overlay { align-items: flex-end; background: transparent; }
+#finish-overlay .finish-dialog { padding: 17px 22px; background: #14252bf2; }
+#finish-overlay .finish-stats { padding: 12px 0; margin: 13px 0; }
+#finish-overlay .floor-log { max-height: 118px; margin-top: 7px; }
+#finish-overlay .finish-relics #finish-relics { max-height: 63px; margin-top: 7px; font-size: 11px; }
+#finish-overlay .finish-relics p { margin-bottom: 5px; font-size: 9px; }
+#finish-overlay .finish-actions { margin-top: 12px; }
 @media (max-height: 850px) {
   .floor-pips { margin: 12px 0 17px; }
   .objective ol { margin: 11px 0 16px; }
